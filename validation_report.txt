@@ -1,0 +1,531 @@
+
+==============================================================================
+CASE 01 | 35-39 | M
+Dx: MDD moderate recurrent; GAD; Alcohol dependence continuous; Cannabis abuse; hallucinogen abuse
+==============================================================================
+
+Medications (6):
+  - sertraline 100mg daily
+  - hydroxyzine 25mg BID PRN
+  - atorvastatin 20mg HS
+  - metoprolol 25mg BID
+  - aspirin 81mg daily
+  - trazodone 100mg HS PRN
+
+Substances (5):
+  - alcohol (alcohol): 12 beers nightly during the we
+  - alcohol (alcohol): 12 beers and a pint on Friday 
+  - cannabis (cannabis): cannabis nightly
+  - psilocybin (hallucinogen): psilocybin use about once ever
+  - nicotine (nicotine): smokes 1ppd
+
+--- Clinician-documented concerns ---
+  > complains of loose stools and erectile dysfunction, still some anxiety though it is improved
+  > clinically, could consider either titration of sertraline if the substances were driving the GI/GU/psych concerns or cha
+
+--- Clinician actions ---
+  > sertraline was changed to escitalopram 10mg
+  > referred to detox/substance services, declined by patient
+  > mutual goal setting using a harm reduction framework to help him reduce alcohol use modestly as he declined to consider 
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] hydroxyzine <-> alcohol (evidence A): Profound sedation, impaired psychomotor
+  [MAJOR] trazodone <-> alcohol (evidence A): Profound sedation, respiratory depression
+  [MOD] atorvastatin <-> alcohol (evidence A): Elevated transaminases, rhabdomyolysis risk with heavy use
+  [MOD] hydroxyzine <-> cannabis (evidence B): Sedation, cognitive impairment
+  [MOD] metoprolol <-> alcohol (evidence B): Orthostasis, falls risk
+  [MOD] sertraline <-> alcohol (evidence A): Sedation, mood disinhibition, possible worsening of depression
+  [MOD] sertraline <-> psilocybin (evidence C): Reduced psilocybin effect; theoretical serotonin syndrome risk
+  [MOD] trazodone <-> cannabis (evidence B): Profound somnolence
+  [MIN] sertraline <-> cannabis (evidence C): Mild sedation, possible anxiety
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 02 | 20-24 | F
+Dx: PTSD; BPD; Cannabis dependence continuous; alcohol abuse; nicotine use
+==============================================================================
+
+Medications (7):
+  - fluoxetine 80mg daily
+  - gabapentin 300mg TID
+  - budesonide/formoterol  BID
+  - albuterol  PRN (rarely uses)
+  - ibuprofen  PRN (most days)
+  - loperamide  PRN (some days)
+  - loratadine 10mg daily
+
+Substances (3):
+  - cannabis (cannabis): cannabis multiple times daily
+  - alcohol (alcohol): alcohol use 4-8 drinks 2-3 tim
+  - nicotine (nicotine): uses a nicotine vape variably 
+
+--- Clinician-documented concerns ---
+  > complains of nervousness and alertness at times (no obvious pattern)
+  > complains of sedation at times (no obvious pattern)
+
+--- Clinician actions ---
+  > advised patient to begin a symptom journal, including nervousness, alertness, sedation, and what PRN medications and sub
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] gabapentin <-> alcohol (evidence A): Overdose risk; respiratory depression
+  [MOD] fluoxetine <-> alcohol (evidence A): Sedation, mood lability
+  [MOD] fluoxetine <-> cannabis (evidence C): Variable sedation, anxiety risk
+  [MOD] gabapentin <-> cannabis (evidence B): Increased somnolence, cognitive impairment
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 03 | 35-39 | F
+Dx: unspecified bipolar disorder (new diagnosis 3 weeks ago on an inpatient unit); alcohol use; cannabis abuse in remission
+==============================================================================
+
+Medications (4):
+  - haloperidol 50mg administered 10 days ago
+  - haloperidol 10mg HS
+  - valproic acid 250mg BID
+  - prenatal  MVI
+
+Substances (2):
+  - alcohol (alcohol): red wine with dinner 1 glass, 
+  - cannabis (cannabis): heavy cannabis by history but 
+
+--- Clinician-documented concerns ---
+  > significant muscle stiffness paired with moderate akathisia most likely related to significant haloperidol dosing in a h
+  > very high concern for teratogenic effects from valproic acid given that the patient was also mood stabilizer/anticonvuls
+
+--- Clinician actions ---
+  > discontinue valproic acid due to pregnancy concerns; patient and husband to use protection for 5 half-lives of medicatio
+  > reduce haloperidol to 5mg for 7 days, then stop haloperidol
+  > monitor closely for akathisia to improve, stiffness to disappear, and any signs of mental distress with a plan to use in
+  > follow up appointment in 10 days
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] haloperidol <-> alcohol (evidence A): Sedation, dystonia, falls
+  [MAJOR] valproic acid <-> alcohol (evidence A): Elevated transaminases, sedation
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 04 | 20-24 | M
+Dx: unspecified psychosis; TBI; alcohol use disorder; stimulant abuse; cannabis abuse; nicotine abuse; inhalant abuse
+==============================================================================
+
+Medications (3):
+  - risperidone 3mg HS
+  - miconazole  powder BID
+  - gabapentin  400 TID
+
+Substances (5):
+  - alcohol (alcohol): alcohol, 2-4 drinks most night
+  - cocaine (stimulant): cocaine use a few nights a wee
+  - unspecified_stimulant (stimulant): uses various club drugs but is
+  - cannabis (cannabis): cannabis most days
+  - nicotine (nicotine): nicotine via vape every day
+
+--- Clinician-documented concerns ---
+  > significant cognitive deficits that were not present a year ago, etiology unclear
+  > patient blames medications for this however per family there were issues before; family blames the inhalants
+  > all are agreed the TBI is contributory
+
+--- Clinician actions ---
+  > CBC/CMP/TSH/a1c/lipids were obtained and were unremarkable
+  > substance avoidance was suggested; patient was superficially agreeable however family has concerns that he will continue
+  > psychological testing was considered however this requires a period of substance abstinence in order to get valid result
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] gabapentin <-> alcohol (evidence A): Overdose risk; respiratory depression
+  [MAJOR] risperidone <-> alcohol (evidence A): Sedation, orthostasis
+  [MAJOR] risperidone <-> cocaine (evidence B): Reduced antipsychotic efficacy; arrhythmia risk
+  [MAJOR] risperidone <-> unspecified_stimulant (evidence C): Reduced efficacy; cardiotoxicity
+  [MOD] gabapentin <-> cannabis (evidence B): Increased somnolence, cognitive impairment
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 05 | 70-74 | M
+Dx: dementia with behavioral disturbances, mild; alcohol abuse
+==============================================================================
+
+Medications (10):
+  - lisinopril 20mg daily
+  - amlodipine 10mg daily
+  - aspirin 81mg daily
+  - metoprolol 25mg BID
+  - carbidopa/levodopa  6 times daily (dosing varied)
+  - miralax  daily
+  - quetiapine 100mg HS
+  - gabapentin 200mg TID
+  - oxybutynin er 5mg HS
+  - levothyroxine 125mcg daily
+
+Substances (1):
+  - alcohol (alcohol): 6 pack of beer nightly
+
+--- Clinician-documented concerns ---
+  > safety profile given alcohol use and new CNS depressants introduced during hospitalization (quetiapine, gabapentin) on t
+
+--- Clinician actions ---
+  > continue monitoring while inpatient for unsteadiness
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] gabapentin <-> alcohol (evidence A): Overdose risk; respiratory depression
+  [MAJOR] quetiapine <-> alcohol (evidence A): Profound sedation, respiratory depression
+  [MOD] carbidopa/levodopa <-> alcohol (evidence B): Falls risk in elderly
+  [MOD] metoprolol <-> alcohol (evidence B): Orthostasis, falls risk
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 06 | 45-49 | F
+Dx: drug induced parkinsonism; bipolar I disorder, currently well controlled; focal epilepsy; cannabis dependence; benzodiazepine abuse
+==============================================================================
+
+Medications (5):
+  - amantadine 100mg BID
+  - aripiprazole 15mg daily
+  - levetiracetam 1000mg BID
+  - lamotrigine 150mg daily
+  - phenibut  PRN
+
+Substances (3):
+  - cannabis (cannabis): cannabis multiple times daily
+  - benzodiazepines (benzodiazepine): benzodiazepines purchased off 
+  - phenibut (novel) [NOVEL]: phenibut bought online
+
+--- Clinician-documented concerns ---
+  > both psychiatry and neurology concerned about substance impacts on the patient
+  > patient continues to complain of anxiety
+
+--- Clinician actions ---
+  > added clonidine 0.1mg BID PRN anxiety
+  > consider harm reduction counseling once patient moves past precontemplative stage
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] phenibut <-> benzodiazepines (evidence C): Severe respiratory depression, coma
+  [MOD] aripiprazole <-> benzodiazepines (evidence A): Sedation, falls
+  [MOD] aripiprazole <-> cannabis (evidence C): Unpredictable mood/cognition
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  [EMERGING/strong] benzodiazepines <-> phenibut: Severe GABAergic respiratory depression and coma
+
+==============================================================================
+CASE 07 | 40-44 | F
+Dx: ADHD; PTSD; MDD moderate recurrent; cannabis use; alcohol use disorder
+==============================================================================
+
+Medications (7):
+  - citalopram 20mg daily
+  - lisdexamphetamine 40mg daily
+  - hydroxyzine 25mg BID PRN (reports using this 2-4 times a week)
+  - cetirizine 10mg nightly
+  - birth  control
+  - prazosin 1mg nightly
+  - diclofenac  topical BID PRN (reports some weeks does not use t
+
+Substances (3):
+  - cannabis (cannabis): hash oil nightly
+  - nicotine (nicotine): smokes a nicotine vape
+  - alcohol (alcohol): alcohol use on the weekends, 5
+
+--- Clinician-documented concerns ---
+  > reports being more tired on weeks where she has more pain; she is unsure if she uses alcohol or cannabis more on these w
+
+--- Clinician actions ---
+  > increase prazosin to 2mg nightly
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] hydroxyzine <-> alcohol (evidence A): Profound sedation, impaired psychomotor
+  [MAJOR] lisdexamphetamine <-> alcohol (evidence A): Hypertension, arrhythmia, missed intox signs
+  [MAJOR] prazosin <-> alcohol (evidence A): Syncope, falls
+  [MOD] citalopram <-> alcohol (evidence A): Sedation; QT prolongation
+  [MOD] hydroxyzine <-> cannabis (evidence B): Sedation, cognitive impairment
+  [MOD] lisdexamphetamine <-> cannabis (evidence B): Variable cognition; cardiac demand
+  [MIN] citalopram <-> cannabis (evidence C): Mild sedation
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 08 | 50-54 | M
+Dx: MDD moderate recurrent; GAD; alcohol use disorder
+==============================================================================
+
+Medications (5):
+  - desvenlafaxine 100mg daily
+  - mirtazapine 30mg nightly
+  - lisinopril 10mg daily
+  - sildenafil 50mg PRN
+  - simvastatin 20mg nightly
+
+Substances (1):
+  - alcohol (alcohol): alcohol, 1-2 drinks some night
+
+--- Clinician-documented concerns ---
+  > patient expressed concern over how alcohol interacted with medications
+
+--- Clinician actions ---
+  > counseled moderation in alcohol use, discussed cumulative CNS effects
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] mirtazapine <-> alcohol (evidence A): Severe sedation, respiratory risk
+  [MOD] desvenlafaxine <-> alcohol (evidence A): Sedation, mood lability
+  [MOD] simvastatin <-> alcohol (evidence A): Elevated transaminases, rhabdomyolysis risk
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 09 | 65-69 | M
+Dx: cocaine abuse; PTSD; MDD severe recurrent; alcohol use disorder
+==============================================================================
+
+Medications (3):
+  - bupropion 300mg daily
+  - quetiapine 200mg nightly
+  - propranolol 20mg TID
+
+Substances (2):
+  - cocaine (stimulant): cocaine most days at least onc
+  - alcohol (alcohol): alcohol use 1-2 times weekly b
+
+--- Clinician-documented concerns ---
+  > liver enzymes AST 245 ALT 98
+  > CIWA 15 on presentation
+
+--- Clinician actions ---
+  > referred for detox due to acute withdrawal
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] bupropion <-> alcohol (evidence A): Seizure risk
+  [MAJOR] bupropion <-> cocaine (evidence A): Seizure, hypertensive crisis
+  [MAJOR] propranolol <-> cocaine (evidence A): Severe hypertension, coronary vasospasm, MI
+  [MAJOR] quetiapine <-> alcohol (evidence A): Profound sedation, respiratory depression
+  [MOD] quetiapine <-> cocaine (evidence B): Reduced antipsychotic efficacy, arrhythmia
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 10 | 60-64 | F
+Dx: bipolar I disorder; nicotine abuse; cannabis dependence
+==============================================================================
+
+Medications (8):
+  - estradiol 1mg daily
+  - trelegy  daily
+  - lithium  600 BID
+  - albuterol  PRN
+  - propranolol 10mg BID
+  - gabapentin 300mg TID
+  - trazodone 100mg HS PRN
+  - lactaid  TID PRN
+
+Substances (2):
+  - nicotine (nicotine): smokes 1.5ppd
+  - cannabis (cannabis): cannabis multiple times throug
+
+--- Clinician-documented concerns ---
+  > many supplements as well as medications
+
+--- Clinician actions ---
+  > No changes made
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MOD] gabapentin <-> cannabis (evidence B): Increased somnolence, cognitive impairment
+  [MOD] lithium <-> cannabis (evidence C): Variable lithium levels, toxicity risk
+  [MOD] trazodone <-> cannabis (evidence B): Profound somnolence
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 11 | 75-79 | F
+Dx: GAD; benzodiazepine dependence; cannabis abuse
+==============================================================================
+
+Medications (9):
+  - insulin glargine 45 units nightly
+  - insulin  aspart variable dosing
+  - metformin 1000mg BID
+  - semaglutide 1mg q Week
+  - duloxetine 60mg daily
+  - clonazepam 1mg TID
+  - levothyroxine 125mcg daily
+  - diclofenac  topical PRN
+  - lisinopril 10mg daily
+
+Substances (1):
+  - cannabis (cannabis): cannabis edible, uses 1-2 nigh
+
+--- Clinician-documented concerns ---
+  > additive CNS depression
+
+--- Clinician actions ---
+  > considering adding mirtazapine
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] clonazepam <-> cannabis (evidence A): Profound sedation, fall risk
+  [MOD] duloxetine <-> cannabis (evidence B): Sedation, mood effects
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 12 | 30-34 | M
+Dx: MDD moderate recurrent; opiate dependence; alcohol dependence in full remission; cannabis abuse; cocaine abuse in full remission
+==============================================================================
+
+Medications (2):
+  - bupropion 300mg daily
+  - mirtazapine 15mg nightly
+
+Substances (4):
+  - opioids (opioid): prefers oxycodone, hydrocodone
+  - cannabis (cannabis): cannabis several times weekly
+  - alcohol (alcohol): previously would have a patter
+  - cocaine (stimulant): previously would have a patter
+
+--- Clinician-documented concerns ---
+  > risk profile if relapses on cocaine/alcohol, safety profile currently
+
+--- Clinician actions ---
+  > none at present
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] bupropion <-> alcohol (evidence A): Seizure risk
+  [MAJOR] bupropion <-> cocaine (evidence A): Seizure, hypertensive crisis
+  [MAJOR] bupropion <-> opioids (evidence A): Severe seizure risk
+  [MAJOR] mirtazapine <-> alcohol (evidence A): Severe sedation, respiratory risk
+  [MAJOR] mirtazapine <-> opioids (evidence A): Respiratory depression, overdose
+  [MOD] bupropion <-> cannabis (evidence C): Anxiety, insomnia
+  [MOD] mirtazapine <-> cannabis (evidence B): Profound somnolence
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 13 | 25-29 | M
+Dx: substance induced psychotic disorder; amphetamine dependence; hallucinogen abuse; nicotine abuse
+==============================================================================
+
+Medications (0):
+
+Substances (3):
+  - methamphetamine (stimulant): methamphetamine use multiple t
+  - psilocybin (hallucinogen): use of psilocybin or peyote ab
+  - nicotine (nicotine): smokes 1.5ppd
+
+--- Clinician-documented concerns ---
+  > Safety profile for initial treatment
+
+--- Clinician actions ---
+  > considering lisdexamphetamine 70mg + mirtazapine 15-30mg, with or without second generation antipsychotic such as risper
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+CASE 14 | 25-29 | F
+Dx: substance induced mood disorder; GAD; opiate abuse; cannabis abuse; benzodiazepine abuse
+==============================================================================
+
+Medications (4):
+  - quetiapine 400mg HS
+  - escitalopram 20mg daily
+  - birth  control
+  - benzoyl  peroxide topical
+
+Substances (3):
+  - benzodiazepines (benzodiazepine): varied PO benzo/opiates purcha
+  - opioids (opioid): varied PO benzo/opiates purcha
+  - cannabis (cannabis): cannabis use 2-3 times a day
+
+--- Clinician-documented concerns ---
+  > safety profile given varied substance use
+
+--- Clinician actions ---
+  > considering addition of propranolol or gabapentin for anxiety
+
+--- SYSTEM-FLAGGED drug-substance interactions ---
+  [MAJOR] quetiapine <-> benzodiazepines (evidence A): Respiratory depression, overdose
+  [MAJOR] quetiapine <-> opioids (evidence A): Respiratory depression, overdose
+  [MOD] escitalopram <-> benzodiazepines (evidence B): Sedation, cognitive impairment
+  [MOD] escitalopram <-> opioids (evidence B): Sedation, respiratory risk
+  [MOD] quetiapine <-> cannabis (evidence B): Profound sedation, falls
+  [MIN] escitalopram <-> cannabis (evidence C): Mild sedation
+
+--- SYSTEM-FLAGGED drug-drug interactions ---
+  (none)
+
+--- SYSTEM-FLAGGED emerging-substance interactions ---
+  (none)
+
+==============================================================================
+SUMMARY
+==============================================================================
+Case  Meds  Subs  D-S   D-D   Emerg  Concerns  Actions 
+------------------------------------------------------------
+01    6     5     9     0     0      2         3       
+02    7     3     4     0     0      2         1       
+03    4     2     2     0     0      2         4       
+04    3     5     5     0     0      3         3       
+05    10    1     4     0     0      1         1       
+06    5     3     3     0     1      2         2       
+07    7     3     7     0     0      1         1       
+08    5     1     3     0     0      1         1       
+09    3     2     5     0     0      2         1       
+10    8     2     3     0     0      1         1       
+11    9     1     2     0     0      1         1       
+12    2     4     7     0     0      1         1       
+13    0     3     0     0     0      1         1       
+14    4     3     6     0     0      1         1       
+------------------------------------------------------------
+Totals: 60 drug-substance, 0 drug-drug, 1 emerging; 21 documented concerns, 22 actions

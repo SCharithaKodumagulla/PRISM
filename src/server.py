@@ -502,4 +502,8 @@ def get_interaction_evidence(interaction_id: int) -> list[dict[str, Any]]:
 
 
 if __name__ == "__main__":
-    mcp.run()
+    import sys
+    if "--http" in sys.argv:
+        mcp.run(transport="http", host="127.0.0.1", port=8000)
+    else:
+        mcp.run()

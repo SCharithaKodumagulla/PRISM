@@ -1,0 +1,399 @@
+"""Seed PRISM from Scenarios.docx + populate known_interactions.
+
+Usage:
+    python -m src.db.seed              # incremental load
+    python -m src.db.seed --reset      # truncate everything first
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+from docx import Document
+
+from src.db.connection import cursor
+
+DOCX = Path(__file__).resolve().parents[2] / "Scenarios.docx"
+
+
+# -------------------------------------------------------------------
+# docx parsing
+# -------------------------------------------------------------------
+
+def strip_label(text: str, label: str) -> str:
+    text = text.strip()
+    if text.lower().startswith(label.lower()):
+        text = text[len(label):].lstrip(": \n")
+    return text
+
+
+def split_bullets(cell_text: str) -> list[str]:
+    out = []
+    for line in cell_text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.endswith(":") and len(line) < 40:
+            continue
+        if line.startswith("-"):
+            line = line[1:].strip()
+        if line:
+            out.append(line)
+    return out
+
+
+def parse_case(table_rows: list[list[str]], base: int) -> dict:
+    case_num = strip_label(table_rows[base][0], "Case Number")
+    age = strip_label(table_rows[base][1], "Age")
+    sex = strip_label(table_rows[base][2], "Sex")
+    return {
+        "case_num": case_num,
+        "age": age,
+        "sex": sex,
+        "psych_dx": split_bullets(strip_label(table_rows[base + 1][0], "Psychiatric Diagnoses")),
+        "meds": split_bullets(strip_label(table_rows[base + 2][0], "Medications")),
+        "substances": split_bullets(strip_label(table_rows[base + 3][0], "Substances")),
+        "concern": split_bullets(strip_label(table_rows[base + 4][0], "Clinical Concern")),
+        "actions": split_bullets(strip_label(table_rows[base + 5][0], "Clinical Actions")),
+    }
+
+
+def load_cases() -> list[dict]:
+    doc = Document(DOCX)
+    table = doc.tables[0]
+    rows = [[c.text for c in r.cells] for r in table.rows]
+    return [parse_case(rows, 6 + i * 6) for i in range(14)]
+
+
+# -------------------------------------------------------------------
+# Categorization + parsing helpers
+# -------------------------------------------------------------------
+
+def categorize_substances(line: str) -> list[tuple[str, str]]:
+    """Return list of (canonical_name, category) for a substance bullet."""
+    s = line.lower()
+    entries: list[tuple[str, str]] = []
+    if any(t in s for t in ["beer", "alcohol", "drink", " wine", "fifth", " pint"]):
+        entries.append(("alcohol", "alcohol"))
+    if any(t in s for t in ["cannabis", "marijuana", "hash oil", "edible", "thc"]):
+        entries.append(("cannabis", "cannabis"))
+    if any(t in s for t in ["psilocybin", "peyote", "hallucinogen", "lsd", "mushroom"]):
+        entries.append(("psilocybin", "hallucinogen"))
+    # nicotine: rely on distinctive markers, not the bare word "smokes"
+    if any(t in s for t in ["nicotine", "ppd", "cigarette"]):
+        entries.append(("nicotine", "nicotine"))
+    if "cocaine" in s:
+        entries.append(("cocaine", "stimulant"))
+    if "methamphet" in s:
+        entries.append(("methamphetamine", "stimulant"))
+    if "club drug" in s:
+        entries.append(("unspecified_stimulant", "stimulant"))
+    if any(t in s for t in ["benzo", "alprazolam", "clonazepam", "lorazepam", "diazepam"]):
+        entries.append(("benzodiazepines", "benzodiazepine"))
+    if any(t in s for t in ["oxycodone", "hydrocodone", "hydromorphone", "methadone",
+                              "heroin", "opiate", "opioid", "fentanyl"]):
+        entries.append(("opioids", "opioid"))
+    if "phenibut" in s:
+        entries.append(("phenibut", "novel"))
+    if "inhalant" in s:
+        entries.append(("inhalants", "inhalant"))
+    return entries
+
+
+_DOSE_RE = re.compile(r"^([0-9][0-9.,/-]*\s*(?:mg|mcg|g|units|%|ppd)\S*)\s*(.*)$", re.IGNORECASE)
+
+
+DRUG_NORMALIZE = {
+    "buproprion": "bupropion",       # common typo in source
+    "buproprion xl": "bupropion",
+    "lithium er": "lithium",
+    "valproic acid er": "valproic acid",
+    "haloperidol decanoate": "haloperidol",
+    "lisdexamphetamine": "lisdexamphetamine",
+    "propanolol": "propranolol",     # source typo
+}
+
+SKIP_FIRST_WORDS = {"daily", "weekly", "monthly", "nightly", "bid", "tid", "qid",
+                    "prn", "qhs", "hs"}
+
+
+def normalize_drug(name: str) -> str:
+    n = name.strip().lower()
+    return DRUG_NORMALIZE.get(n, n)
+
+
+def parse_medication(line: str) -> dict | None:
+    line = line.strip()
+    if not line:
+        return None
+    # Skip supplement headers and "see below" sentinels
+    low = line.lower()
+    if low.startswith(("supplements:", "supplement:", "see below")) or ":" in line[:20]:
+        return None
+    first = low.split(None, 1)[0]
+    if first in SKIP_FIRST_WORDS:
+        return None
+
+    m = re.match(r"^([A-Za-z][A-Za-z0-9/\- ]*?)\s+(\d.*)$", line)
+    if m:
+        drug = normalize_drug(m.group(1))
+        rest = m.group(2).strip()
+        dose_m = _DOSE_RE.match(rest)
+        if dose_m:
+            return {"drug_name": drug[:100], "dose": dose_m.group(1).strip()[:50],
+                    "frequency": (dose_m.group(2).strip() or None) and dose_m.group(2).strip()[:50]}
+        return {"drug_name": drug[:100], "dose": None, "frequency": rest[:50] or None}
+    # No digit (e.g., "phenibut PRN", "Trelegy daily"): first token = drug, rest = frequency
+    parts = line.split(None, 1)
+    drug = normalize_drug(parts[0])
+    freq = parts[1][:50] if len(parts) > 1 else None
+    return {"drug_name": drug[:100], "dose": None, "frequency": freq}
+
+
+def normalize_age(age_text: str) -> str:
+    """Map 'early 30s' / 'late 70s' to a stable age_group string."""
+    a = age_text.lower().strip()
+    m = re.search(r"(early|late|mid)\s*(\d0)s", a)
+    if not m:
+        return age_text[:20]
+    band = m.group(1)
+    decade = int(m.group(2))
+    if band == "early":
+        return f"{decade}-{decade+4}"
+    if band == "late":
+        return f"{decade+5}-{decade+9}"
+    return f"{decade}-{decade+9}"
+
+
+# -------------------------------------------------------------------
+# Known interactions seed
+# -------------------------------------------------------------------
+
+INTERACTIONS = [
+    # (drug, substance, severity, mechanism, clinical_effect, evidence_level, evidence_source)
+    # --- Case 1 (sertraline + heavy EtOH + cannabis + psilocybin)
+    ("sertraline", "alcohol", "moderate", "Additive CNS depression", "Sedation, mood disinhibition, possible worsening of depression", "A", "drug_label"),
+    ("sertraline", "cannabis", "minor", "Variable serotonergic + CYP interaction", "Mild sedation, possible anxiety", "C", "literature"),
+    ("sertraline", "psilocybin", "moderate", "Serotonergic enhancement / blunting", "Reduced psilocybin effect; theoretical serotonin syndrome risk", "C", "literature"),
+    ("trazodone", "alcohol", "major", "Additive CNS depression", "Profound sedation, respiratory depression", "A", "drug_label"),
+    ("atorvastatin", "alcohol", "moderate", "Hepatotoxicity", "Elevated transaminases, rhabdomyolysis risk with heavy use", "A", "drug_label"),
+    ("metoprolol", "alcohol", "moderate", "Additive hypotension", "Orthostasis, falls risk", "B", "literature"),
+    # --- Case 2 (fluoxetine + gabapentin + hydroxyzine; cannabis many/day, EtOH)
+    ("fluoxetine", "alcohol", "moderate", "Additive CNS depression; serotonergic", "Sedation, mood lability", "A", "drug_label"),
+    ("fluoxetine", "cannabis", "moderate", "CYP-mediated; serotonergic", "Variable sedation, anxiety risk", "C", "literature"),
+    ("gabapentin", "alcohol", "major", "Additive CNS and respiratory depression", "Overdose risk; respiratory depression", "A", "drug_label"),
+    ("gabapentin", "cannabis", "moderate", "Additive sedation", "Increased somnolence, cognitive impairment", "B", "literature"),
+    ("gabapentin", "opioids", "major", "Additive respiratory depression (boxed warning)", "Respiratory depression, overdose death", "A", "drug_label"),
+    ("hydroxyzine", "alcohol", "major", "Additive CNS depression", "Profound sedation, impaired psychomotor", "A", "drug_label"),
+    ("hydroxyzine", "cannabis", "moderate", "Additive sedation/anticholinergic", "Sedation, cognitive impairment", "B", "literature"),
+    # --- Case 3 (valproate + haloperidol; wine; planning pregnancy)
+    ("valproic acid", "alcohol", "major", "Hepatotoxicity; additive CNS", "Elevated transaminases, sedation", "A", "drug_label"),
+    ("haloperidol", "alcohol", "major", "Additive CNS depression; EPS risk", "Sedation, dystonia, falls", "A", "drug_label"),
+    # --- Case 4 (risperidone + gabapentin; cocaine, alcohol, club drugs, inhalants)
+    ("risperidone", "alcohol", "major", "Additive CNS depression", "Sedation, orthostasis", "A", "drug_label"),
+    ("risperidone", "cocaine", "major", "Antagonistic dopaminergic; cardiac strain", "Reduced antipsychotic efficacy; arrhythmia risk", "B", "literature"),
+    ("risperidone", "unspecified_stimulant", "major", "Antagonistic; cardiac strain", "Reduced efficacy; cardiotoxicity", "C", "literature"),
+    ("risperidone", "inhalants", "major", "Additive CNS/cardiac toxicity", "Cognitive decline, arrhythmia", "C", "literature"),
+    # --- Case 5 (elderly: quetiapine + gabapentin + carbidopa/levodopa + metoprolol; 6 beers/night)
+    ("quetiapine", "alcohol", "major", "Additive CNS depression", "Profound sedation, respiratory depression", "A", "drug_label"),
+    ("carbidopa/levodopa", "alcohol", "moderate", "Increased orthostasis", "Falls risk in elderly", "B", "literature"),
+    # --- Case 6 (amantadine + aripiprazole + levetiracetam + lamotrigine + phenibut; cannabis many/day, street benzos)
+    ("aripiprazole", "cannabis", "moderate", "Variable activation/sedation", "Unpredictable mood/cognition", "C", "literature"),
+    ("aripiprazole", "benzodiazepines", "moderate", "Additive CNS depression", "Sedation, falls", "A", "drug_label"),
+    ("amantadine", "alcohol", "moderate", "Additive CNS depression", "Somnolence, dizziness", "B", "literature"),
+    ("levetiracetam", "alcohol", "moderate", "Additive CNS; lowered seizure threshold on withdrawal", "Sedation, withdrawal-related seizure", "A", "drug_label"),
+    ("lamotrigine", "alcohol", "moderate", "Additive CNS; hepatic effects", "Sedation, ataxia", "B", "literature"),
+    ("phenibut", "benzodiazepines", "major", "Additive GABAergic depression", "Severe respiratory depression, coma", "C", "case_report"),
+    # --- Case 7 (citalopram + lisdexamphetamine + prazosin + hydroxyzine; cannabis nightly, EtOH weekends)
+    ("citalopram", "alcohol", "moderate", "Additive CNS; QT in heavy use", "Sedation; QT prolongation", "A", "drug_label"),
+    ("citalopram", "cannabis", "minor", "Variable", "Mild sedation", "C", "literature"),
+    ("lisdexamphetamine", "alcohol", "major", "Cardiovascular strain; masked intoxication", "Hypertension, arrhythmia, missed intox signs", "A", "drug_label"),
+    ("lisdexamphetamine", "cannabis", "moderate", "Opposing CNS; cardiac strain", "Variable cognition; cardiac demand", "B", "literature"),
+    ("prazosin", "alcohol", "major", "Severe additive hypotension", "Syncope, falls", "A", "drug_label"),
+    # --- Case 8 (desvenlafaxine + mirtazapine + simvastatin; alcohol up to 8/wk)
+    ("desvenlafaxine", "alcohol", "moderate", "Additive CNS; serotonergic", "Sedation, mood lability", "A", "drug_label"),
+    ("mirtazapine", "alcohol", "major", "Profound additive CNS depression", "Severe sedation, respiratory risk", "A", "drug_label"),
+    ("simvastatin", "alcohol", "moderate", "Hepatotoxicity", "Elevated transaminases, rhabdomyolysis risk", "A", "drug_label"),
+    # --- Case 9 (bupropion + quetiapine + propranolol; daily cocaine, alcohol; AST 245)
+    ("bupropion", "cocaine", "major", "Lowered seizure threshold; sympathomimetic synergy", "Seizure, hypertensive crisis", "A", "drug_label"),
+    ("bupropion", "alcohol", "major", "Lowered seizure threshold (esp. withdrawal)", "Seizure risk", "A", "drug_label"),
+    ("quetiapine", "cocaine", "moderate", "Dopaminergic antagonism; cardiac strain", "Reduced antipsychotic efficacy, arrhythmia", "B", "literature"),
+    ("propranolol", "cocaine", "major", "Unopposed alpha stimulation", "Severe hypertension, coronary vasospasm, MI", "A", "drug_label"),
+    # --- Case 10 (lithium + gabapentin + trazodone + propranolol; cannabis many/day)
+    ("lithium", "cannabis", "moderate", "Variable renal clearance effects", "Variable lithium levels, toxicity risk", "C", "literature"),
+    ("trazodone", "cannabis", "moderate", "Additive sedation", "Profound somnolence", "B", "literature"),
+    # --- Case 11 (insulin + duloxetine + clonazepam; cannabis edibles 1-2 nightly)
+    ("duloxetine", "cannabis", "moderate", "Additive CNS; serotonergic", "Sedation, mood effects", "B", "literature"),
+    ("clonazepam", "cannabis", "major", "Additive CNS depression", "Profound sedation, fall risk", "A", "drug_label"),
+    # --- Case 12 (bupropion + mirtazapine; daily street opioids, cannabis)
+    ("bupropion", "opioids", "major", "Lowered seizure threshold", "Severe seizure risk", "A", "drug_label"),
+    ("mirtazapine", "opioids", "major", "Additive CNS/respiratory depression", "Respiratory depression, overdose", "A", "drug_label"),
+    ("mirtazapine", "cannabis", "moderate", "Additive sedation", "Profound somnolence", "B", "literature"),
+    ("bupropion", "cannabis", "moderate", "Variable activation; possible seizure threshold effects", "Anxiety, insomnia", "C", "literature"),
+    # --- Case 14 (quetiapine + escitalopram; street benzos+opiates, cannabis)
+    ("quetiapine", "benzodiazepines", "major", "Additive CNS/respiratory depression", "Respiratory depression, overdose", "A", "drug_label"),
+    ("quetiapine", "opioids", "major", "Additive CNS/respiratory depression", "Respiratory depression, overdose", "A", "drug_label"),
+    ("quetiapine", "cannabis", "moderate", "Additive sedation", "Profound sedation, falls", "B", "literature"),
+    ("escitalopram", "alcohol", "moderate", "Additive CNS; serotonergic", "Sedation, mood lability", "A", "drug_label"),
+    ("escitalopram", "cannabis", "minor", "Variable serotonergic", "Mild sedation", "C", "literature"),
+    ("escitalopram", "benzodiazepines", "moderate", "Additive CNS depression", "Sedation, cognitive impairment", "B", "literature"),
+    ("escitalopram", "opioids", "moderate", "Additive CNS depression; serotonergic with some opioids", "Sedation, respiratory risk", "B", "literature"),
+]
+
+
+EMERGING_PHENIBUT = [
+    ("benzodiazepines", "Severe GABAergic respiratory depression and coma",
+     ["case_report", "poison_control", "harm_reduction_forum"], "strong",
+     "Phenibut is a GABA-B agonist; combined with benzodiazepine GABA-A activity causes profound respiratory depression"),
+    ("opioids", "Synergistic respiratory depression",
+     ["case_report", "harm_reduction_forum"], "moderate",
+     "Concurrent GABAergic and mu-opioid depression; multiple fatal overdose case reports"),
+    ("alcohol", "Severe respiratory depression and fatal overdose risk",
+     ["case_report", "poison_control"], "strong",
+     "Heavy GABA-B agonism plus EtOH CNS depression produces severe respiratory depression"),
+]
+
+
+# -------------------------------------------------------------------
+# Inserts
+# -------------------------------------------------------------------
+
+def reset_tables(cur):
+    cur.execute(
+        "TRUNCATE patients, medications, substance_use, adverse_events, "
+        "clinical_interventions, screening_results, alert_log, "
+        "novel_substances, substance_mentions, emerging_interactions, "
+        "evidence_trail, known_interactions, faers_signals "
+        "RESTART IDENTITY CASCADE"
+    )
+
+
+def insert_cases(cur, cases: list[dict]) -> dict[str, int]:
+    """Returns map of case_num -> patient_id."""
+    pid_by_case: dict[str, int] = {}
+    for case in cases:
+        cur.execute(
+            """
+            INSERT INTO patients (first_name, last_name, sex, age_group, primary_diagnosis)
+            VALUES (%s, 'Case', %s, %s, %s)
+            RETURNING patient_id
+            """,
+            (f"Case_{case['case_num']}", case["sex"], normalize_age(case["age"]),
+             "; ".join(case["psych_dx"])),
+        )
+        pid = cur.fetchone()["patient_id"]
+        pid_by_case[case["case_num"]] = pid
+
+        for med_line in case["meds"]:
+            if not med_line or med_line.lower().startswith("none"):
+                continue
+            med = parse_medication(med_line)
+            if not med or not med["drug_name"]:
+                continue
+            cur.execute(
+                """
+                INSERT INTO medications (patient_id, drug_name, dose, frequency, active)
+                VALUES (%s, %s, %s, %s, TRUE)
+                """,
+                (pid, med["drug_name"], med["dose"], med["frequency"]),
+            )
+
+        for sub_line in case["substances"]:
+            for name, cat in categorize_substances(sub_line):
+                is_novel = cat == "novel"
+                cur.execute(
+                    """
+                    INSERT INTO substance_use (patient_id, substance_name, substance_category,
+                        frequency, is_novel_substance, novel_substance_source)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    """,
+                    (pid, name, cat, sub_line[:30], is_novel,
+                     "clinician_report" if is_novel else None),
+                )
+
+        for c in case["concern"]:
+            cur.execute(
+                """
+                INSERT INTO adverse_events (patient_id, event_description, severity, reporter_type)
+                VALUES (%s, %s, 'documented_concern', 'clinician')
+                """,
+                (pid, c),
+            )
+
+        for a in case["actions"]:
+            cur.execute(
+                """
+                INSERT INTO clinical_interventions (patient_id, intervention_type,
+                    trigger_source, recommendation, action_taken)
+                VALUES (%s, 'documented', 'clinician_action', %s, 'recorded')
+                """,
+                (pid, a),
+            )
+    return pid_by_case
+
+
+def insert_known_interactions(cur):
+    for row in INTERACTIONS:
+        cur.execute(
+            """
+            INSERT INTO known_interactions (drug_name, substance_name, severity,
+                mechanism, clinical_effect, evidence_level, evidence_source)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            row,
+        )
+
+
+def insert_novel_and_emerging(cur):
+    cur.execute(
+        """
+        INSERT INTO novel_substances (substance_name, aliases, substance_class,
+            has_icd_code, has_fda_warning, detection_source, pharmacological_class,
+            known_dangers, estimated_prevalence, status)
+        VALUES ('phenibut', %s, 'designer_gaba_b', FALSE, FALSE, 'clinician_report',
+            'GABA-B agonist (anxiolytic, nootropic)',
+            'Severe respiratory depression with benzos/opioids/alcohol; physical dependence; protracted withdrawal',
+            'emerging', 'monitoring')
+        RETURNING novel_id
+        """,
+        (["phenybut", "noofen", "anvifen", "fenibut", "beta-phenyl-GABA"],),
+    )
+    novel_id = cur.fetchone()["novel_id"]
+    for drug, effect, sources, conf, plausibility in EMERGING_PHENIBUT:
+        cur.execute(
+            """
+            INSERT INTO emerging_interactions (novel_substance_id, drug_name,
+                suspected_effect, source_count, sources, confidence_level,
+                pharmacological_plausibility)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            """,
+            (novel_id, drug, effect, len(sources), sources, conf, plausibility),
+        )
+
+
+# -------------------------------------------------------------------
+# Main
+# -------------------------------------------------------------------
+
+def main(reset: bool):
+    cases = load_cases()
+    with cursor(commit=True) as cur:
+        if reset:
+            reset_tables(cur)
+        pid_by_case = insert_cases(cur, cases)
+        insert_known_interactions(cur)
+        insert_novel_and_emerging(cur)
+    print(f"Loaded {len(cases)} cases.")
+    for c, pid in pid_by_case.items():
+        print(f"  Case {c} -> patient_id {pid}")
+    print(f"Inserted {len(INTERACTIONS)} known interactions.")
+    print(f"Registered 1 novel substance (phenibut) with {len(EMERGING_PHENIBUT)} emerging interaction candidates.")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--reset", action="store_true", help="Truncate tables before loading")
+    args = ap.parse_args()
+    main(args.reset)
