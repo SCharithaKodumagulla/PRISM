@@ -146,6 +146,36 @@ def _age_low(age_group: str | None) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def check_substance_substance(pid: int) -> list[dict]:
+    """Pairs of the patient's actively-used substances that match a known interaction.
+    Filters out substances flagged goal='in_remission'."""
+    with cursor() as cur:
+        cur.execute(
+            """
+            SELECT DISTINCT s1.substance_name AS sub_a, s2.substance_name AS sub_b,
+                   ki.severity, ki.mechanism, ki.clinical_effect, ki.evidence_level,
+                   CASE ki.severity
+                     WHEN 'major' THEN 1 WHEN 'moderate' THEN 2 WHEN 'minor' THEN 3 ELSE 4
+                   END AS sev_rank
+            FROM substance_use s1
+            JOIN substance_use s2 ON s2.patient_id = s1.patient_id
+              AND s1.substance_id < s2.substance_id
+              AND LOWER(s1.substance_name) <> LOWER(s2.substance_name)
+            JOIN known_interactions ki
+              ON (LOWER(ki.drug_name) = LOWER(s1.substance_name)
+                  AND LOWER(ki.substance_name) = LOWER(s2.substance_name))
+              OR (LOWER(ki.drug_name) = LOWER(s2.substance_name)
+                  AND LOWER(ki.substance_name) = LOWER(s1.substance_name))
+            WHERE s1.patient_id = %s
+              AND (s1.goal IS NULL OR s1.goal <> 'in_remission')
+              AND (s2.goal IS NULL OR s2.goal <> 'in_remission')
+            ORDER BY sev_rank, s1.substance_name
+            """,
+            (pid,),
+        )
+        return cur.fetchall()
+
+
 def check_anticholinergic_burden(pid: int) -> dict:
     """Sum the ACB score across the patient's active medications.
 
@@ -620,6 +650,15 @@ def format_patient(p: dict) -> str:
         icon = SEV_ICON.get(r["severity"], "")
         out.append(f"  {icon} {r['drug_a']} <-> {r['drug_b']}: {r['clinical_effect']}")
 
+    out.append("\n--- SYSTEM-FLAGGED substance-substance interactions ---")
+    ss = check_substance_substance(pid)
+    if not ss:
+        out.append("  (none)")
+    for r in ss:
+        icon = SEV_ICON.get(r["severity"], "")
+        out.append(f"  {icon} {r['sub_a']} <-> {r['sub_b']} (evidence "
+                   f"{r['evidence_level']}): {r['clinical_effect']}")
+
     out.append("\n--- SYSTEM-FLAGGED emerging-substance interactions ---")
     em = check_emerging(pid) + emerging_via_substance(pid)
     if not em:
@@ -679,17 +718,18 @@ def summary_table(patients: list[dict]) -> str:
     lines.append("\n" + "=" * 78)
     lines.append("SUMMARY")
     lines.append("=" * 78)
-    lines.append(f"{'Case':<5} {'Meds':<5} {'Subs':<5} {'D-S':<5} {'D-D':<5} {'Emerg':<6} "
-                 f"{'Preg':<5} {'BEERS':<6} {'Labs':<5} {'ACB':<11} "
+    lines.append(f"{'Case':<5} {'Meds':<5} {'Subs':<5} {'D-S':<5} {'D-D':<5} {'S-S':<5} "
+                 f"{'Emerg':<6} {'Preg':<5} {'BEERS':<6} {'Labs':<5} {'ACB':<11} "
                  f"{'Concerns':<9} {'Actions':<8}")
-    lines.append("-" * 92)
-    totals = {"ds": 0, "dd": 0, "em": 0, "pr": 0, "br": 0, "lab": 0, "acb_alerts": 0,
-              "concerns": 0, "actions": 0}
+    lines.append("-" * 98)
+    totals = {"ds": 0, "dd": 0, "ss": 0, "em": 0, "pr": 0, "br": 0, "lab": 0,
+              "acb_alerts": 0, "concerns": 0, "actions": 0}
     for p in patients:
         pid = p["patient_id"]
         case = p["first_name"].replace("Case_", "")
         ds = len(check_drug_substance(pid))
         dd = len(check_drug_drug(pid))
+        ss = len(check_substance_substance(pid))
         em = len(check_emerging(pid)) + len(emerging_via_substance(pid))
         pr = len(check_pregnancy_risks(pid))
         br = len(check_beers(pid))
@@ -700,16 +740,16 @@ def summary_table(patients: list[dict]) -> str:
         actions = len(fetch_actions(pid))
         meds = len(fetch_meds(pid))
         subs = len(fetch_substances(pid))
-        lines.append(f"{case:<5} {meds:<5} {subs:<5} {ds:<5} {dd:<5} {em:<6} "
-                     f"{pr:<5} {br:<6} {lab:<5} {acb_str:<11} "
+        lines.append(f"{case:<5} {meds:<5} {subs:<5} {ds:<5} {dd:<5} {ss:<5} "
+                     f"{em:<6} {pr:<5} {br:<6} {lab:<5} {acb_str:<11} "
                      f"{concerns:<9} {actions:<8}")
         if acb["tier"]:
             totals["acb_alerts"] += 1
-        for k, v in (("ds", ds), ("dd", dd), ("em", em), ("pr", pr), ("br", br),
-                     ("lab", lab), ("concerns", concerns), ("actions", actions)):
+        for k, v in (("ds", ds), ("dd", dd), ("ss", ss), ("em", em), ("pr", pr),
+                     ("br", br), ("lab", lab), ("concerns", concerns), ("actions", actions)):
             totals[k] += v
-    lines.append("-" * 92)
-    lines.append(f"Totals: {totals['ds']} D-S, {totals['dd']} D-D, "
+    lines.append("-" * 98)
+    lines.append(f"Totals: {totals['ds']} D-S, {totals['dd']} D-D, {totals['ss']} S-S, "
                  f"{totals['em']} emerging, {totals['pr']} pregnancy, "
                  f"{totals['br']} BEERS, {totals['lab']} lab, "
                  f"{totals['acb_alerts']} ACB; "

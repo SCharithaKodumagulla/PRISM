@@ -71,6 +71,19 @@ def load_cases() -> list[dict]:
 # Categorization + parsing helpers
 # -------------------------------------------------------------------
 
+REMISSION_INDICATORS = (
+    "in remission", "in full remission", "previously would",
+    "sober for", "abstinent", "currently not smoking",
+    "currently not using", "in recovery", "by history",
+    "former use", "no longer using",
+)
+
+
+def detect_remission(line: str) -> bool:
+    s = line.lower()
+    return any(ind in s for ind in REMISSION_INDICATORS)
+
+
 def categorize_substances(line: str) -> list[tuple[str, str]]:
     """Return list of (canonical_name, category) for a substance bullet."""
     s = line.lower()
@@ -97,7 +110,7 @@ def categorize_substances(line: str) -> list[tuple[str, str]]:
         entries.append(("opioids", "opioid"))
     if "phenibut" in s:
         entries.append(("phenibut", "novel"))
-    if "inhalant" in s:
+    if any(t in s for t in ["inhalant", "nitrous", "huffing", "whippet", "inhaled "]):
         entries.append(("inhalants", "inhalant"))
     return entries
 
@@ -498,6 +511,66 @@ def extract_labs(text: str) -> list[dict]:
     return out
 
 
+# -------------------------------------------------------------------
+# Substance-substance interactions (stored in known_interactions; the
+# JOIN driver is substance_use<->substance_use within the same patient)
+# -------------------------------------------------------------------
+SUBSTANCE_SUBSTANCE = [
+    # Deadly depressant triangles
+    ("alcohol", "benzodiazepines", "major", "Additive GABAergic CNS/respiratory depression",
+     "Profound respiratory depression, fatal overdose risk", "A", "drug_label"),
+    ("alcohol", "opioids", "major", "Additive CNS/respiratory depression",
+     "Profound respiratory depression, fatal overdose risk", "A", "drug_label"),
+    ("benzodiazepines", "opioids", "major", "Additive CNS/respiratory depression (FDA boxed warning)",
+     "Profound respiratory depression, fatal overdose risk", "A", "drug_label"),
+    # Stimulant + depressant
+    ("cocaine", "alcohol", "major", "Hepatic transesterification produces cocaethylene",
+     "Cocaethylene is longer-acting, more cardiotoxic and hepatotoxic than either alone; "
+     "markedly elevated MI/sudden-death risk", "A", "literature"),
+    ("cocaine", "opioids", "major", "Speedball: opposing CNS effects mask opioid respiratory depression",
+     "Sudden respiratory arrest when stimulant wears off; severe cardiac strain", "A", "literature"),
+    ("methamphetamine", "opioids", "major", "Speedball-pattern; opposing CNS effects",
+     "Respiratory arrest risk; severe cardiac strain", "A", "literature"),
+    ("methamphetamine", "alcohol", "moderate", "Cardiac strain; dehydration; masked intoxication",
+     "Hypertension, arrhythmia, missed signs of severe intox", "B", "literature"),
+    # Stimulant + stimulant
+    ("methamphetamine", "cocaine", "major", "Compound sympathomimetic load",
+     "Severe hypertension, hyperthermia, arrhythmia, stroke risk", "A", "literature"),
+    ("cocaine", "cannabis", "moderate", "Compound cardiac strain; opposing CNS effects",
+     "Tachycardia, hypertension, anxiety", "B", "literature"),
+    ("cocaine", "nicotine", "moderate", "Vasoconstriction synergy",
+     "Coronary vasospasm, MI risk", "B", "literature"),
+    # Serotonergic
+    ("methamphetamine", "psilocybin", "moderate", "Serotonergic synergy",
+     "Theoretical serotonin syndrome; hyperthermia, agitation", "C", "literature"),
+    # Hallucinogen interactions
+    ("psilocybin", "alcohol", "moderate", "Unpredictable potentiation; alcohol may worsen anxiety/psychosis",
+     "Bad trip risk; worsened anxiety in vulnerable patients", "C", "literature"),
+    ("psilocybin", "cannabis", "minor", "Mild potentiation of psychedelic effects",
+     "Usually well tolerated; rarely worsens panic", "C", "literature"),
+    # Cannabis combinations
+    ("cannabis", "alcohol", "moderate", "Additive cognitive/motor impairment",
+     "Increased impairment; greening-out (nausea, dizziness)", "A", "literature"),
+    ("cannabis", "opioids", "moderate", "Additive sedation; cannabis may modestly reduce opioid demand "
+     "but also increases respiratory depression in heavy use",
+     "Increased sedation, mixed respiratory effect", "B", "literature"),
+    ("cannabis", "benzodiazepines", "moderate", "Additive CNS depression",
+     "Increased sedation, cognitive impairment", "B", "literature"),
+    # Phenibut (novel substance combos)
+    ("phenibut", "alcohol", "major", "Heavy GABA-B agonism plus EtOH CNS depression",
+     "Severe respiratory depression, fatal overdose risk", "C", "case_report"),
+    ("phenibut", "benzodiazepines", "major", "GABA-B + GABA-A synergy",
+     "Severe respiratory depression, coma", "C", "case_report"),
+    ("phenibut", "opioids", "major", "GABAergic + mu-opioid synergy",
+     "Respiratory depression, overdose risk", "C", "case_report"),
+    # Inhalants
+    ("inhalants", "alcohol", "major", "Cardiac sensitization to catecholamines + CNS depression",
+     "Sudden sniffing death; arrhythmia risk; hepatotoxicity", "A", "literature"),
+    ("inhalants", "cocaine", "major", "Compound cardiac sensitization",
+     "Severe arrhythmia, sudden cardiac death risk", "B", "literature"),
+]
+
+
 EMERGING_PHENIBUT = [
     ("benzodiazepines", "Severe GABAergic respiratory depression and coma",
      ["case_report", "poison_control", "harm_reduction_forum"], "strong",
@@ -559,15 +632,17 @@ def insert_cases(cur, cases: list[dict]) -> dict[str, int]:
             )
 
         for sub_line in case["substances"]:
+            in_remission = detect_remission(sub_line)
+            goal = "in_remission" if in_remission else None
             for name, cat in categorize_substances(sub_line):
                 is_novel = cat == "novel"
                 cur.execute(
                     """
                     INSERT INTO substance_use (patient_id, substance_name, substance_category,
-                        frequency, is_novel_substance, novel_substance_source)
-                    VALUES (%s, %s, %s, %s, %s, %s)
+                        frequency, goal, is_novel_substance, novel_substance_source)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
                     """,
-                    (pid, name, cat, sub_line[:30], is_novel,
+                    (pid, name, cat, sub_line[:30], goal, is_novel,
                      "clinician_report" if is_novel else None),
                 )
 
@@ -603,7 +678,7 @@ def insert_cases(cur, cases: list[dict]) -> dict[str, int]:
 
 
 def insert_known_interactions(cur):
-    for row in INTERACTIONS + DRUG_DRUG:
+    for row in INTERACTIONS + DRUG_DRUG + SUBSTANCE_SUBSTANCE:
         cur.execute(
             """
             INSERT INTO known_interactions (drug_name, substance_name, severity,
@@ -669,7 +744,8 @@ def main(reset: bool):
     print(f"Loaded {len(cases)} cases.")
     for c, pid in pid_by_case.items():
         print(f"  Case {c} -> patient_id {pid}")
-    print(f"Inserted {len(INTERACTIONS)} drug-substance + {len(DRUG_DRUG)} drug-drug interactions.")
+    print(f"Inserted {len(INTERACTIONS)} drug-substance + {len(DRUG_DRUG)} drug-drug "
+          f"+ {len(SUBSTANCE_SUBSTANCE)} substance-substance interactions.")
     print(f"Inserted {len(SAFETY_FLAGS)} drug safety flags (teratogen/BEERS/hepatotox/QT/seizure).")
     print(f"Registered 1 novel substance (phenibut) with {len(EMERGING_PHENIBUT)} emerging interaction candidates.")
 
