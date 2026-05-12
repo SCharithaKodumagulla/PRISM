@@ -328,6 +328,87 @@ PREGNANCY_STATE = {
 }
 
 
+# -------------------------------------------------------------------
+# Lab reference ranges and parser
+# -------------------------------------------------------------------
+
+LAB_REFERENCE = {
+    # canonical_name: (uln, lln, unit)
+    "AST":             (40.0,   10.0,  "U/L"),
+    "ALT":             (56.0,    7.0,  "U/L"),
+    "ALP":             (130.0,  44.0,  "U/L"),
+    "GGT":             (60.0,    8.0,  "U/L"),
+    "TBILI":           (1.2,     0.1,  "mg/dL"),
+    "K":               (5.0,     3.5,  "mEq/L"),
+    "NA":              (145.0, 135.0,  "mEq/L"),
+    "MG":              (2.2,     1.7,  "mg/dL"),
+    "CR":              (1.3,     0.6,  "mg/dL"),
+    "EGFR":            (120.0,  60.0,  "mL/min"),
+    "HGB":             (17.0,   12.0,  "g/dL"),
+    "TSH":             (4.5,     0.4,  "mIU/L"),
+    "A1C":             (5.7,     4.0,  "%"),
+    "LITHIUM_LEVEL":   (1.2,     0.6,  "mEq/L"),
+    "CIWA":            (10.0,    0.0,  "score"),  # CIWA >= 8-10 is moderate withdrawal
+}
+
+# Aliases for parsing
+LAB_ALIAS = {
+    "ast": "AST",
+    "alt": "ALT",
+    "alp": "ALP",
+    "ggt": "GGT",
+    "tbili": "TBILI", "total bilirubin": "TBILI", "bili": "TBILI",
+    "k": "K", "potassium": "K",
+    "na": "NA", "sodium": "NA",
+    "mg": "MG", "magnesium": "MG",
+    "cr": "CR", "creatinine": "CR",
+    "egfr": "EGFR", "gfr": "EGFR",
+    "hgb": "HGB", "hb": "HGB", "hemoglobin": "HGB",
+    "tsh": "TSH",
+    "a1c": "A1C", "hba1c": "A1C",
+    "lithium level": "LITHIUM_LEVEL", "li level": "LITHIUM_LEVEL",
+    "ciwa": "CIWA",
+}
+
+# Match lab name + numeric value: "AST 245", "ALT: 98", "K=3.2", "CIWA 15"
+_LAB_RE = re.compile(
+    r"\b(AST|ALT|ALP|GGT|TBILI|bili|total\s+bilirubin|K|potassium|"
+    r"Na|sodium|Mg|magnesium|Cr|creatinine|eGFR|GFR|Hgb|Hb|hemoglobin|"
+    r"TSH|A1c|HbA1c|lithium\s+level|Li\s+level|CIWA)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+    re.IGNORECASE,
+)
+
+
+def classify_lab(value: float, uln: float, lln: float) -> str:
+    if value > 3 * uln:
+        return "critical_high"
+    if value > uln:
+        return "high"
+    if value < 0.5 * lln:
+        return "critical_low"
+    if value < lln:
+        return "low"
+    return "normal"
+
+
+def extract_labs(text: str) -> list[dict]:
+    """Pull (lab_name, value) pairs from a free-text bullet."""
+    out = []
+    for raw_name, raw_val in _LAB_RE.findall(text):
+        key = LAB_ALIAS.get(raw_name.lower().strip())
+        if not key:
+            continue
+        try:
+            val = float(raw_val)
+        except ValueError:
+            continue
+        uln, lln, unit = LAB_REFERENCE[key]
+        flag = classify_lab(val, uln, lln)
+        out.append({"lab_name": key, "value": val, "unit": unit,
+                    "uln": uln, "lln": lln, "abnormal_flag": flag})
+    return out
+
+
 EMERGING_PHENIBUT = [
     ("benzodiazepines", "Severe GABAergic respiratory depression and coma",
      ["case_report", "poison_control", "harm_reduction_forum"], "strong",
@@ -351,7 +432,7 @@ def reset_tables(cur):
         "clinical_interventions, screening_results, alert_log, "
         "novel_substances, substance_mentions, emerging_interactions, "
         "evidence_trail, known_interactions, faers_signals, "
-        "drug_safety_flags "
+        "drug_safety_flags, lab_results "
         "RESTART IDENTITY CASCADE"
     )
 
@@ -409,6 +490,16 @@ def insert_cases(cur, cases: list[dict]) -> dict[str, int]:
                 """,
                 (pid, c),
             )
+            for lab in extract_labs(c):
+                cur.execute(
+                    """
+                    INSERT INTO lab_results (patient_id, lab_name, value, unit,
+                        uln, lln, abnormal_flag, notes)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (pid, lab["lab_name"], lab["value"], lab["unit"],
+                     lab["uln"], lab["lln"], lab["abnormal_flag"], c[:200]),
+                )
 
         for a in case["actions"]:
             cur.execute(

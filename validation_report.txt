@@ -52,6 +52,9 @@ Substances (5):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 02 | 20-24 | F
 Dx: PTSD; BPD; Cannabis dependence continuous; alcohol abuse; nicotine use
@@ -96,6 +99,9 @@ Substances (3):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 03 | 35-39 | F
 Dx: unspecified bipolar disorder (new diagnosis 3 weeks ago on an inpatient unit); alcohol use; cannabis abuse in remission
@@ -137,6 +143,9 @@ Substances (2):
   [MOD] haloperidol (evidence C): Limited data; D2 antagonism can disrupt fetal brain development; depot formulations especially concerning.
 
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED lab-based alerts ---
   (n/a or none)
 
 ==============================================================================
@@ -185,6 +194,9 @@ Substances (5):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 05 | 70-74 | M
 Dx: dementia with behavioral disturbances, mild; alcohol abuse
@@ -229,6 +241,9 @@ Substances (1):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   [MAJOR] oxybutynin (BEERS, evidence A): Anticholinergic burden; cognitive decline risk in elderly.
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 06 | 45-49 | F
 Dx: drug induced parkinsonism; bipolar I disorder, currently well controlled; focal epilepsy; cannabis dependence; benzodiazepine abuse
@@ -269,6 +284,9 @@ Substances (3):
   (n/a or none)
 
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED lab-based alerts ---
   (n/a or none)
 
 ==============================================================================
@@ -317,6 +335,9 @@ Substances (3):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 08 | 50-54 | M
 Dx: MDD moderate recurrent; GAD; alcohol use disorder
@@ -353,6 +374,9 @@ Substances (1):
   (n/a or none)
 
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED lab-based alerts ---
   (n/a or none)
 
 ==============================================================================
@@ -394,6 +418,10 @@ Substances (2):
 
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
+
+--- SYSTEM-FLAGGED lab-based alerts ---
+  [MAJOR] AST 245.00 (>3x ULN): acute hepatic injury — review all hepatically-cleared meds; consider dose reduction or hold
+  [MAJOR] CIWA 15.00 (active alcohol withdrawal) on seizure-threshold-lowering med(s) ['bupropion']: HOLD med — high risk of withdrawal seizure
 
 ==============================================================================
 CASE 10 | 60-64 | F
@@ -437,6 +465,9 @@ Substances (2):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 11 | 75-79 | F
 Dx: GAD; benzodiazepine dependence; cannabis abuse
@@ -477,6 +508,9 @@ Substances (1):
 
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   [MAJOR] clonazepam (BEERS, evidence A): Long-acting benzo; falls, fractures, delirium in elderly.
+
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
 
 ==============================================================================
 CASE 12 | 30-34 | M
@@ -520,6 +554,9 @@ Substances (4):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 CASE 13 | 25-29 | M
 Dx: substance induced psychotic disorder; amphetamine dependence; hallucinogen abuse; nicotine abuse
@@ -551,6 +588,9 @@ Substances (3):
   (n/a or none)
 
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED lab-based alerts ---
   (n/a or none)
 
 ==============================================================================
@@ -595,24 +635,27 @@ Substances (3):
 --- SYSTEM-FLAGGED BEERS-elderly concerns ---
   (n/a or none)
 
+--- SYSTEM-FLAGGED lab-based alerts ---
+  (n/a or none)
+
 ==============================================================================
 SUMMARY
 ==============================================================================
-Case  Meds  Subs  D-S   D-D   Emerg  Preg  BEERS  Concerns  Actions 
----------------------------------------------------------------------------
-01    6     5     9     2     0      0     0      2         3       
-02    7     3     4     0     0      0     0      2         1       
-03    4     2     2     1     0      3     0      2         4       
-04    3     5     5     0     0      0     0      3         3       
-05    10    1     4     0     0      0     1      1         1       
-06    5     3     3     0     1      0     0      2         2       
-07    7     3     7     1     0      0     0      1         1       
-08    5     1     3     1     0      0     0      1         1       
-09    3     2     5     1     0      0     0      2         1       
-10    8     2     3     0     0      0     0      1         1       
-11    9     1     2     0     0      0     1      1         1       
-12    2     4     7     1     0      0     0      1         1       
-13    0     3     0     0     0      0     0      1         1       
-14    4     3     6     0     0      0     0      1         1       
----------------------------------------------------------------------------
-Totals: 60 D-S, 7 D-D, 1 emerging, 3 pregnancy, 2 BEERS; 21 concerns, 22 actions
+Case  Meds  Subs  D-S   D-D   Emerg  Preg  BEERS  Labs  Concerns  Actions 
+--------------------------------------------------------------------------------
+01    6     5     9     2     0      0     0      0     2         3       
+02    7     3     4     0     0      0     0      0     2         1       
+03    4     2     2     1     0      3     0      0     2         4       
+04    3     5     5     0     0      0     0      0     3         3       
+05    10    1     4     0     0      0     1      0     1         1       
+06    5     3     3     0     1      0     0      0     2         2       
+07    7     3     7     1     0      0     0      0     1         1       
+08    5     1     3     1     0      0     0      0     1         1       
+09    3     2     5     1     0      0     0      2     2         1       
+10    8     2     3     0     0      0     0      0     1         1       
+11    9     1     2     0     0      0     1      0     1         1       
+12    2     4     7     1     0      0     0      0     1         1       
+13    0     3     0     0     0      0     0      0     1         1       
+14    4     3     6     0     0      0     0      0     1         1       
+--------------------------------------------------------------------------------
+Totals: 60 D-S, 7 D-D, 1 emerging, 3 pregnancy, 2 BEERS, 2 lab; 21 concerns, 22 actions

@@ -369,3 +369,19 @@ CREATE TABLE IF NOT EXISTS drug_safety_flags (
     evidence_level VARCHAR(5),
     last_updated TIMESTAMP DEFAULT NOW()
 );
+
+-- Table 24: Patient lab results (numeric values with ULN/LLN bounds).
+-- Drives lab-aware alerts (LFTs + hepatotoxic med, low K + QT med, etc.).
+CREATE TABLE IF NOT EXISTS lab_results (
+    lab_id SERIAL PRIMARY KEY,
+    patient_id INTEGER REFERENCES patients(patient_id),
+    lab_name VARCHAR(30),         -- AST, ALT, K, Na, Cr, eGFR, Mg, Hb, lithium_level, etc.
+    value NUMERIC(10,2),
+    unit VARCHAR(20),
+    uln NUMERIC(10,2),            -- upper limit of normal
+    lln NUMERIC(10,2),            -- lower limit of normal
+    abnormal_flag VARCHAR(15),    -- high, low, critical_high, critical_low, normal
+    drawn_date DATE,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT NOW()
+);

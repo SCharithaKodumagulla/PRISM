@@ -144,6 +144,90 @@ def _age_low(age_group: str | None) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def check_lab_concerns(pid: int) -> list[dict]:
+    """Combine abnormal labs with active medications to surface clinically actionable alerts.
+
+    Rules:
+      - AST or ALT critical_high (>3xULN) -> MAJOR generic hepatic alert.
+      - AST or ALT high + active hepatotoxic med -> MAJOR med-specific hep alert.
+      - K low or critical_low + active QT-prolonging med -> MAJOR torsades risk.
+      - CIWA >= 10 (moderate alcohol withdrawal) + active bupropion / tramadol
+        (seizure-threshold lowering) -> MAJOR withdrawal-seizure alert.
+      - Elevated lithium_level -> MAJOR lithium toxicity alert if patient on lithium.
+    """
+    with cursor() as cur:
+        cur.execute(
+            "SELECT lab_name, value, unit, uln, lln, abnormal_flag "
+            "FROM lab_results WHERE patient_id = %s ORDER BY lab_id",
+            (pid,),
+        )
+        labs = cur.fetchall()
+        cur.execute(
+            "SELECT LOWER(drug_name) AS drug FROM medications "
+            "WHERE patient_id = %s AND active",
+            (pid,),
+        )
+        drugs = {r["drug"] for r in cur.fetchall()}
+        cur.execute(
+            "SELECT LOWER(drug_name) AS drug, flag_type, severity, description "
+            "FROM drug_safety_flags WHERE flag_type IN ('hepatotox', 'qt', 'seizure_threshold')",
+        )
+        flag_lookup = {}
+        for r in cur.fetchall():
+            flag_lookup.setdefault(r["flag_type"], {})[r["drug"]] = r
+
+    alerts: list[dict] = []
+
+    def add(severity: str, message: str, evidence: str = "A"):
+        alerts.append({"severity": severity, "message": message, "evidence": evidence})
+
+    hep_drugs_active = drugs & flag_lookup.get("hepatotox", {}).keys()
+    qt_drugs_active = drugs & flag_lookup.get("qt", {}).keys()
+    sz_drugs_active = drugs & flag_lookup.get("seizure_threshold", {}).keys()
+
+    for lab in labs:
+        name = lab["lab_name"]
+        flag = lab["abnormal_flag"]
+        val = lab["value"]
+
+        if name in ("AST", "ALT") and flag == "critical_high":
+            add("major", f"{name} {val} (>3x ULN): acute hepatic injury — review all "
+                        f"hepatically-cleared meds; consider dose reduction or hold")
+            if hep_drugs_active:
+                add("major", f"Active hepatotoxic med(s) {sorted(hep_drugs_active)} "
+                            f"with {name} {val}: STOP/HOLD candidates")
+        elif name in ("AST", "ALT") and flag == "high":
+            if hep_drugs_active:
+                add("major", f"{name} {val} elevated with active hepatotoxic med(s) "
+                            f"{sorted(hep_drugs_active)}: closely monitor / consider hold")
+
+        if name == "K" and flag in ("low", "critical_low") and qt_drugs_active:
+            add("major", f"K {val} {flag} with QT-prolonging med(s) {sorted(qt_drugs_active)}: "
+                        f"torsades risk — repleat K, recheck ECG")
+
+        if name == "MG" and flag in ("low", "critical_low") and qt_drugs_active:
+            add("major", f"Mg {val} {flag} with QT-prolonging med(s) {sorted(qt_drugs_active)}: "
+                        f"torsades risk — repleat Mg")
+
+        if name == "CIWA" and val >= 10:
+            if "bupropion" in drugs or "tramadol" in drugs:
+                sz_meds = drugs & {"bupropion", "tramadol"}
+                add("major", f"CIWA {val} (active alcohol withdrawal) on seizure-threshold-"
+                            f"lowering med(s) {sorted(sz_meds)}: HOLD med — high risk of "
+                            f"withdrawal seizure")
+            else:
+                add("moderate", f"CIWA {val} suggests moderate-severe alcohol withdrawal; "
+                                f"consider benzodiazepine protocol")
+
+        if name == "LITHIUM_LEVEL" and flag in ("high", "critical_high"):
+            if "lithium" in drugs:
+                add("major" if flag == "critical_high" else "moderate",
+                    f"Lithium level {val} {flag}: toxicity risk — hold lithium, "
+                    f"recheck level, hydrate")
+
+    return alerts
+
+
 def check_beers(pid: int) -> list[dict]:
     """Surface BEERS-elderly flags when the patient's age >= the rule's min_age."""
     with cursor() as cur:
@@ -293,6 +377,14 @@ def format_patient(p: dict) -> str:
         out.append(f"  {icon} {r['drug_name']} (BEERS, evidence {r['evidence_level']}): "
                    f"{r['description'][:140]}")
 
+    out.append("\n--- SYSTEM-FLAGGED lab-based alerts ---")
+    lab_alerts = check_lab_concerns(pid)
+    if not lab_alerts:
+        out.append("  (n/a or none)")
+    for r in lab_alerts:
+        icon = SEV_ICON.get(r["severity"], "")
+        out.append(f"  {icon} {r['message']}")
+
     return "\n".join(out)
 
 
@@ -302,9 +394,10 @@ def summary_table(patients: list[dict]) -> str:
     lines.append("SUMMARY")
     lines.append("=" * 78)
     lines.append(f"{'Case':<5} {'Meds':<5} {'Subs':<5} {'D-S':<5} {'D-D':<5} {'Emerg':<6} "
-                 f"{'Preg':<5} {'BEERS':<6} {'Concerns':<9} {'Actions':<8}")
-    lines.append("-" * 75)
-    totals = {"ds": 0, "dd": 0, "em": 0, "pr": 0, "br": 0, "concerns": 0, "actions": 0}
+                 f"{'Preg':<5} {'BEERS':<6} {'Labs':<5} {'Concerns':<9} {'Actions':<8}")
+    lines.append("-" * 80)
+    totals = {"ds": 0, "dd": 0, "em": 0, "pr": 0, "br": 0, "lab": 0,
+              "concerns": 0, "actions": 0}
     for p in patients:
         pid = p["patient_id"]
         case = p["first_name"].replace("Case_", "")
@@ -313,18 +406,20 @@ def summary_table(patients: list[dict]) -> str:
         em = len(check_emerging(pid)) + len(emerging_via_substance(pid))
         pr = len(check_pregnancy_risks(pid))
         br = len(check_beers(pid))
+        lab = len(check_lab_concerns(pid))
         concerns = len(fetch_concerns(pid))
         actions = len(fetch_actions(pid))
         meds = len(fetch_meds(pid))
         subs = len(fetch_substances(pid))
         lines.append(f"{case:<5} {meds:<5} {subs:<5} {ds:<5} {dd:<5} {em:<6} "
-                     f"{pr:<5} {br:<6} {concerns:<9} {actions:<8}")
+                     f"{pr:<5} {br:<6} {lab:<5} {concerns:<9} {actions:<8}")
         for k, v in (("ds", ds), ("dd", dd), ("em", em), ("pr", pr), ("br", br),
-                     ("concerns", concerns), ("actions", actions)):
+                     ("lab", lab), ("concerns", concerns), ("actions", actions)):
             totals[k] += v
-    lines.append("-" * 75)
+    lines.append("-" * 80)
     lines.append(f"Totals: {totals['ds']} D-S, {totals['dd']} D-D, "
-                 f"{totals['em']} emerging, {totals['pr']} pregnancy, {totals['br']} BEERS; "
+                 f"{totals['em']} emerging, {totals['pr']} pregnancy, "
+                 f"{totals['br']} BEERS, {totals['lab']} lab; "
                  f"{totals['concerns']} concerns, {totals['actions']} actions")
     return "\n".join(lines)
 
