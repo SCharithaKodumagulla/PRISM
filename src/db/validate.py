@@ -146,6 +146,63 @@ def _age_low(age_group: str | None) -> int | None:
     return int(m.group(1)) if m else None
 
 
+def check_anticholinergic_burden(pid: int) -> dict:
+    """Sum the ACB score across the patient's active medications.
+
+    Tiers:
+      total >= 3 + (age >= 65 or 'dementia' in dx) -> MAJOR
+      total >= 3                                   -> MOD
+      total == 2                                   -> MIN
+      total <= 1                                   -> (none)
+    Returns dict with total, tier, and contributors list.
+    """
+    with cursor() as cur:
+        cur.execute(
+            """
+            SELECT m.drug_name, dsf.severity, dsf.description,
+                   (dsf.applies_when->>'acb_score')::int AS score
+            FROM medications m
+            JOIN drug_safety_flags dsf
+              ON LOWER(dsf.drug_name) = LOWER(m.drug_name)
+             AND dsf.flag_type = 'anticholinergic'
+            WHERE m.patient_id = %s AND m.active
+            ORDER BY score DESC, m.drug_name
+            """,
+            (pid,),
+        )
+        contributors = cur.fetchall()
+        cur.execute(
+            "SELECT age_group, primary_diagnosis FROM patients WHERE patient_id = %s",
+            (pid,),
+        )
+        patient = cur.fetchone() or {}
+
+    total = sum(c["score"] for c in contributors)
+    age_low = _age_low(patient.get("age_group"))
+    elderly = age_low is not None and age_low >= 65
+    has_dementia = "dementia" in (patient.get("primary_diagnosis") or "").lower()
+
+    if total <= 1:
+        tier = None
+    elif total == 2:
+        tier = "minor"
+    elif elderly or has_dementia:
+        tier = "major"
+    else:
+        tier = "moderate"
+
+    return {
+        "total": total,
+        "tier": tier,
+        "contributors": contributors,
+        "context": {
+            "elderly": elderly,
+            "dementia_in_dx": has_dementia,
+            "age_low": age_low,
+        },
+    }
+
+
 def _normalize_drug_lookup(name: str) -> str:
     """Lightweight normalization mirroring src.db.seed.normalize_drug for ad-hoc inputs."""
     n = name.strip().lower()
@@ -200,6 +257,7 @@ def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict:
         "lab": [],
         "initiation_cautions": [],
         "baseline_labs_missing": [],
+        "anticholinergic": None,
         "overall": "safe",
     }
 
@@ -282,6 +340,41 @@ def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict:
                     "drug": drug, "severity": f["severity"],
                     "description": f["description"], "labs_missing": missing})
 
+    # Anticholinergic burden as if candidates were added to existing meds
+    existing_burden = check_anticholinergic_burden(patient_id)
+    candidate_scores: list[dict] = []
+    with cursor() as cur:
+        cur.execute(
+            """
+            SELECT LOWER(drug_name) AS drug, description, severity,
+                   (applies_when->>'acb_score')::int AS score
+            FROM drug_safety_flags
+            WHERE flag_type = 'anticholinergic' AND LOWER(drug_name) = ANY(%s)
+            """,
+            (candidates,),
+        )
+        candidate_scores = cur.fetchall()
+    delta = sum(c["score"] for c in candidate_scores)
+    projected_total = existing_burden["total"] + delta
+    age_low = _age_low(patient.get("age_group"))
+    elderly = age_low is not None and age_low >= 65
+    has_dementia = "dementia" in (patient.get("primary_diagnosis") or "").lower()
+    if projected_total <= 1:
+        proj_tier = None
+    elif projected_total == 2:
+        proj_tier = "minor"
+    elif elderly or has_dementia:
+        proj_tier = "major"
+    else:
+        proj_tier = "moderate"
+    result["anticholinergic"] = {
+        "existing_total": existing_burden["total"],
+        "candidate_delta": delta,
+        "projected_total": projected_total,
+        "projected_tier": proj_tier,
+        "candidate_contributors": candidate_scores,
+    }
+
     # Severity rollup
     sev_rank = {"major": 3, "moderate": 2, "minor": 1, "n/a": 0}
     worst = 0
@@ -289,6 +382,8 @@ def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict:
                    "pregnancy", "beers", "initiation_cautions", "baseline_labs_missing"):
         for row in result[bucket]:
             worst = max(worst, sev_rank.get(row.get("severity", "n/a"), 0))
+    if proj_tier:
+        worst = max(worst, sev_rank.get(proj_tier, 0))
     result["overall"] = {3: "high_risk", 2: "caution", 1: "monitor", 0: "safe"}[worst]
     return result
 
@@ -560,6 +655,22 @@ def format_patient(p: dict) -> str:
         icon = SEV_ICON.get(r["severity"], "")
         out.append(f"  {icon} {r['message']}")
 
+    out.append("\n--- SYSTEM-FLAGGED anticholinergic burden (ACB) ---")
+    acb = check_anticholinergic_burden(pid)
+    if acb["tier"] is None:
+        out.append(f"  ACB total = {acb['total']} (no alert)")
+    else:
+        icon = SEV_ICON.get(acb["tier"], "")
+        ctx = []
+        if acb["context"]["elderly"]:
+            ctx.append("elderly")
+        if acb["context"]["dementia_in_dx"]:
+            ctx.append("dementia")
+        ctx_str = f" [{'+'.join(ctx)}]" if ctx else ""
+        out.append(f"  {icon} ACB total = {acb['total']}{ctx_str}")
+        for c in acb["contributors"]:
+            out.append(f"      +{c['score']}  {c['drug_name']}: {c['description'][:90]}")
+
     return "\n".join(out)
 
 
@@ -569,9 +680,10 @@ def summary_table(patients: list[dict]) -> str:
     lines.append("SUMMARY")
     lines.append("=" * 78)
     lines.append(f"{'Case':<5} {'Meds':<5} {'Subs':<5} {'D-S':<5} {'D-D':<5} {'Emerg':<6} "
-                 f"{'Preg':<5} {'BEERS':<6} {'Labs':<5} {'Concerns':<9} {'Actions':<8}")
-    lines.append("-" * 80)
-    totals = {"ds": 0, "dd": 0, "em": 0, "pr": 0, "br": 0, "lab": 0,
+                 f"{'Preg':<5} {'BEERS':<6} {'Labs':<5} {'ACB':<11} "
+                 f"{'Concerns':<9} {'Actions':<8}")
+    lines.append("-" * 92)
+    totals = {"ds": 0, "dd": 0, "em": 0, "pr": 0, "br": 0, "lab": 0, "acb_alerts": 0,
               "concerns": 0, "actions": 0}
     for p in patients:
         pid = p["patient_id"]
@@ -582,19 +694,25 @@ def summary_table(patients: list[dict]) -> str:
         pr = len(check_pregnancy_risks(pid))
         br = len(check_beers(pid))
         lab = len(check_lab_concerns(pid))
+        acb = check_anticholinergic_burden(pid)
+        acb_str = f"{acb['total']}({acb['tier'][:3]})" if acb["tier"] else f"{acb['total']}"
         concerns = len(fetch_concerns(pid))
         actions = len(fetch_actions(pid))
         meds = len(fetch_meds(pid))
         subs = len(fetch_substances(pid))
         lines.append(f"{case:<5} {meds:<5} {subs:<5} {ds:<5} {dd:<5} {em:<6} "
-                     f"{pr:<5} {br:<6} {lab:<5} {concerns:<9} {actions:<8}")
+                     f"{pr:<5} {br:<6} {lab:<5} {acb_str:<11} "
+                     f"{concerns:<9} {actions:<8}")
+        if acb["tier"]:
+            totals["acb_alerts"] += 1
         for k, v in (("ds", ds), ("dd", dd), ("em", em), ("pr", pr), ("br", br),
                      ("lab", lab), ("concerns", concerns), ("actions", actions)):
             totals[k] += v
-    lines.append("-" * 80)
+    lines.append("-" * 92)
     lines.append(f"Totals: {totals['ds']} D-S, {totals['dd']} D-D, "
                  f"{totals['em']} emerging, {totals['pr']} pregnancy, "
-                 f"{totals['br']} BEERS, {totals['lab']} lab; "
+                 f"{totals['br']} BEERS, {totals['lab']} lab, "
+                 f"{totals['acb_alerts']} ACB; "
                  f"{totals['concerns']} concerns, {totals['actions']} actions")
     return "\n".join(lines)
 

@@ -359,6 +359,36 @@ SAFETY_FLAGS = [
      "Avoid initiating in women of reproductive potential unless contraception confirmed AND no acceptable alternative; teratogen.",
      {"sex": "F", "age_min": 12, "age_max": 50}, "A"),
 
+    # --- Anticholinergic Cognitive Burden (ACB) scores ---
+    # Score 3 = strong (cross blood-brain barrier, well-established cognitive risk)
+    ("oxybutynin", "anticholinergic", "major", "Strong antimuscarinic — high cognitive risk in elderly.", {"acb_score": 3}, "A"),
+    ("diphenhydramine", "anticholinergic", "major", "Strong antimuscarinic; sedation, confusion, falls.", {"acb_score": 3}, "A"),
+    ("hydroxyzine", "anticholinergic", "major", "Strong antimuscarinic; sedation in elderly.", {"acb_score": 3}, "A"),
+    ("amitriptyline", "anticholinergic", "major", "TCA — strong antimuscarinic; avoid in elderly.", {"acb_score": 3}, "A"),
+    ("doxepin", "anticholinergic", "major", "TCA — strong antimuscarinic (low-dose insomnia use may differ).", {"acb_score": 3}, "A"),
+    ("paroxetine", "anticholinergic", "major", "Most antimuscarinic SSRI.", {"acb_score": 3}, "A"),
+    ("clozapine", "anticholinergic", "major", "Strong antimuscarinic; hypersalivation paradoxically common.", {"acb_score": 3}, "A"),
+    ("promethazine", "anticholinergic", "major", "Strong antimuscarinic antihistamine/antiemetic.", {"acb_score": 3}, "A"),
+    ("chlorpheniramine", "anticholinergic", "major", "Strong antimuscarinic OTC antihistamine.", {"acb_score": 3}, "A"),
+    ("cyproheptadine", "anticholinergic", "major", "Strong antimuscarinic antihistamine.", {"acb_score": 3}, "A"),
+    # Score 2 = moderate
+    ("olanzapine", "anticholinergic", "moderate", "Moderate antimuscarinic.", {"acb_score": 2}, "A"),
+    ("carbamazepine", "anticholinergic", "moderate", "Moderate antimuscarinic.", {"acb_score": 2}, "B"),
+    ("cyclobenzaprine", "anticholinergic", "moderate", "Moderate antimuscarinic muscle relaxant.", {"acb_score": 2}, "B"),
+    ("loxapine", "anticholinergic", "moderate", "Moderate antimuscarinic.", {"acb_score": 2}, "B"),
+    # Score 1 = mild
+    ("quetiapine", "anticholinergic", "minor", "Mild antimuscarinic at low doses; moderate at >200mg.", {"acb_score": 1}, "B"),
+    ("mirtazapine", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("trazodone", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("duloxetine", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("citalopram", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("escitalopram", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("loratadine", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("cetirizine", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("ranitidine", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("warfarin", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+    ("risperidone", "anticholinergic", "minor", "Mild antimuscarinic.", {"acb_score": 1}, "B"),
+
     # --- Baseline labs required before starting ---
     ("lithium", "baseline_required", "moderate",
      "Obtain baseline TSH, BMP (Cr, eGFR, Na, K) and pregnancy test before starting lithium.",
