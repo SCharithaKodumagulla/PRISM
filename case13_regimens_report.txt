@@ -1,0 +1,98 @@
+CASE 13 — late 20s M; substance-induced psychotic disorder, amphetamine dependence,
+          hallucinogen abuse, nicotine abuse. No current meds.
+Clinician question: "safety profile for initial treatment."
+Clinician was considering three regimens; PRISM evaluates each.
+
+
+==============================================================================
+REGIMEN A: lisdex + mirtazapine
+==============================================================================
+Overall risk: HIGH_RISK
+
+--- Drug-substance flags (0) ---
+  (none)
+
+--- Drug-drug vs existing meds (0) ---
+  (none)
+
+--- Drug-drug within candidate regimen (0) ---
+  (none)
+
+--- Pregnancy / teratogen (0) ---
+  (none)
+
+--- BEERS elderly (0) ---
+  (none)
+
+--- Initiation cautions (3) ---
+  [MAJOR] lisdexamphetamine: Schedule II stimulant: high diversion/misuse risk when patient has active stimulant use disorder. Consider non-stimulant alternative (atomoxetine, guanfacine, v
+  [MAJOR] lisdexamphetamine: Stimulants can precipitate or worsen substance-induced psychotic disorder. Stabilize psychosis first; reassess need after sustained abstinence and resolution of
+  [MIN] mirtazapine: Generally low-abuse-potential adjunct in SUD; monitor weight, sedation, and serotonergic burden if combined with other antidepressants.
+
+--- Baseline labs missing (0) ---
+  (none)
+
+==============================================================================
+REGIMEN B: lisdex + mirtazapine + risperidone
+==============================================================================
+Overall risk: HIGH_RISK
+
+--- Drug-substance flags (0) ---
+  (none)
+
+--- Drug-drug vs existing meds (0) ---
+  (none)
+
+--- Drug-drug within candidate regimen (0) ---
+  (none)
+
+--- Pregnancy / teratogen (0) ---
+  (none)
+
+--- BEERS elderly (0) ---
+  (none)
+
+--- Initiation cautions (4) ---
+  [MAJOR] lisdexamphetamine: Schedule II stimulant: high diversion/misuse risk when patient has active stimulant use disorder. Consider non-stimulant alternative (atomoxetine, guanfacine, v
+  [MAJOR] lisdexamphetamine: Stimulants can precipitate or worsen substance-induced psychotic disorder. Stabilize psychosis first; reassess need after sustained abstinence and resolution of
+  [MIN] risperidone: Full D2 antagonist may blunt prescribed stimulant efficacy; clinical benefit usually outweighs in psychotic disorders.
+  [MIN] mirtazapine: Generally low-abuse-potential adjunct in SUD; monitor weight, sedation, and serotonergic burden if combined with other antidepressants.
+
+--- Baseline labs missing (0) ---
+  (none)
+
+==============================================================================
+REGIMEN C: lisdex + mirtazapine + aripiprazole
+==============================================================================
+Overall risk: HIGH_RISK
+
+--- Drug-substance flags (0) ---
+  (none)
+
+--- Drug-drug vs existing meds (0) ---
+  (none)
+
+--- Drug-drug within candidate regimen (0) ---
+  (none)
+
+--- Pregnancy / teratogen (0) ---
+  (none)
+
+--- BEERS elderly (0) ---
+  (none)
+
+--- Initiation cautions (4) ---
+  [MAJOR] lisdexamphetamine: Schedule II stimulant: high diversion/misuse risk when patient has active stimulant use disorder. Consider non-stimulant alternative (atomoxetine, guanfacine, v
+  [MAJOR] lisdexamphetamine: Stimulants can precipitate or worsen substance-induced psychotic disorder. Stabilize psychosis first; reassess need after sustained abstinence and resolution of
+  [MOD] aripiprazole: Partial D2 agonist: may cause activation/agitation when co-administered with stimulants (Rx or street). If antipsychotic needed alongside stimulant, full antago
+  [MIN] mirtazapine: Generally low-abuse-potential adjunct in SUD; monitor weight, sedation, and serotonergic burden if combined with other antidepressants.
+
+--- Baseline labs missing (0) ---
+  (none)
+
+==============================================================================
+OVERALL VERDICT
+==============================================================================
+  A: lisdex + mirtazapine                             overall=high_risk  cautions=3 D-S=0 D-D=0
+  B: lisdex + mirtazapine + risperidone               overall=high_risk  cautions=4 D-S=0 D-D=0
+  C: lisdex + mirtazapine + aripiprazole              overall=high_risk  cautions=4 D-S=0 D-D=0

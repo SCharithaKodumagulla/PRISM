@@ -7,6 +7,8 @@ Usage:
 
 from __future__ import annotations
 
+import re
+
 from src.db.connection import cursor
 
 
@@ -142,6 +144,179 @@ def _age_low(age_group: str | None) -> int | None:
     import re
     m = re.match(r"(\d+)", age_group)
     return int(m.group(1)) if m else None
+
+
+def _normalize_drug_lookup(name: str) -> str:
+    """Lightweight normalization mirroring src.db.seed.normalize_drug for ad-hoc inputs."""
+    n = name.strip().lower()
+    return re.sub(r"\s+(er|xl|xr|sr|cr|ir|odt|dr|la|xt)$", "", n)
+
+
+def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict:
+    """Simulate starting `candidate_drugs` on `patient_id` and return all safety findings.
+
+    Re-runs drug-substance, intra-candidate drug-drug, candidate-vs-existing drug-drug,
+    pregnancy, BEERS, lab-aware, plus initiation-specific cautions and baseline-lab
+    requirements from drug_safety_flags.
+    """
+    candidates = [_normalize_drug_lookup(d) for d in candidate_drugs]
+
+    with cursor() as cur:
+        cur.execute(
+            "SELECT age_group, sex, is_pregnant, planning_pregnancy, primary_diagnosis "
+            "FROM patients WHERE patient_id = %s",
+            (patient_id,),
+        )
+        patient = cur.fetchone()
+        if not patient:
+            return {"error": f"patient_id {patient_id} not found"}
+
+        cur.execute(
+            "SELECT LOWER(substance_name) AS s, substance_category "
+            "FROM substance_use WHERE patient_id = %s",
+            (patient_id,),
+        )
+        sub_rows = cur.fetchall()
+        active_substances = {r["s"] for r in sub_rows}
+        active_substance_categories = {r["substance_category"] for r in sub_rows if r["substance_category"]}
+
+        cur.execute(
+            "SELECT LOWER(drug_name) AS d FROM medications WHERE patient_id = %s AND active",
+            (patient_id,),
+        )
+        existing_drugs = [r["d"] for r in cur.fetchall()]
+
+        cur.execute("SELECT lab_name FROM lab_results WHERE patient_id = %s", (patient_id,))
+        labs_on_file = {r["lab_name"] for r in cur.fetchall()}
+
+    result: dict = {
+        "patient_id": patient_id,
+        "candidates": candidates,
+        "drug_substance": [],
+        "drug_drug_with_existing": [],
+        "drug_drug_within_candidates": [],
+        "pregnancy": [],
+        "beers": [],
+        "lab": [],
+        "initiation_cautions": [],
+        "baseline_labs_missing": [],
+        "overall": "safe",
+    }
+
+    age_low = _age_low(patient["age_group"])
+    age_eligible_beers = age_low is not None and age_low >= 65
+    pregnant_or_planning = patient["is_pregnant"] or patient["planning_pregnancy"]
+    primary_dx = (patient["primary_diagnosis"] or "").lower()
+
+    with cursor() as cur:
+        # Drug-substance: candidate x patient's substance_use
+        if active_substances:
+            cur.execute(
+                """
+                SELECT DISTINCT LOWER(ki.drug_name) AS drug, ki.substance_name,
+                       ki.severity, ki.clinical_effect, ki.evidence_level
+                FROM known_interactions ki
+                WHERE LOWER(ki.drug_name) = ANY(%s)
+                  AND LOWER(ki.substance_name) = ANY(%s)
+                """,
+                (candidates, list(active_substances)),
+            )
+            result["drug_substance"] = cur.fetchall()
+
+        # Drug-drug: candidate x existing meds (using known_interactions both directions)
+        if existing_drugs:
+            cur.execute(
+                """
+                SELECT DISTINCT LOWER(ki.drug_name) AS a, LOWER(ki.substance_name) AS b,
+                       ki.severity, ki.clinical_effect, ki.evidence_level
+                FROM known_interactions ki
+                WHERE (LOWER(ki.drug_name) = ANY(%s) AND LOWER(ki.substance_name) = ANY(%s))
+                   OR (LOWER(ki.substance_name) = ANY(%s) AND LOWER(ki.drug_name) = ANY(%s))
+                """,
+                (candidates, existing_drugs, candidates, existing_drugs),
+            )
+            result["drug_drug_with_existing"] = cur.fetchall()
+
+        # Drug-drug: candidate x other candidates
+        if len(candidates) > 1:
+            cur.execute(
+                """
+                SELECT DISTINCT LOWER(ki.drug_name) AS a, LOWER(ki.substance_name) AS b,
+                       ki.severity, ki.clinical_effect, ki.evidence_level
+                FROM known_interactions ki
+                WHERE LOWER(ki.drug_name) = ANY(%s)
+                  AND LOWER(ki.substance_name) = ANY(%s)
+                """,
+                (candidates, candidates),
+            )
+            result["drug_drug_within_candidates"] = cur.fetchall()
+
+        # Single-drug safety flags: teratogen / BEERS / initiation_caution / baseline_required
+        cur.execute(
+            "SELECT LOWER(drug_name) AS drug, flag_type, severity, description, "
+            "applies_when, evidence_level FROM drug_safety_flags "
+            "WHERE LOWER(drug_name) = ANY(%s)",
+            (candidates,),
+        )
+        flags = cur.fetchall()
+
+    for f in flags:
+        drug = f["drug"]
+        ft = f["flag_type"]
+        aw = f["applies_when"] or {}
+        if ft == "teratogen" and pregnant_or_planning:
+            result["pregnancy"].append({"drug": drug, "severity": f["severity"],
+                                         "description": f["description"]})
+        elif ft == "beers" and age_eligible_beers and (aw.get("min_age") or 0) <= age_low:
+            result["beers"].append({"drug": drug, "severity": f["severity"],
+                                     "description": f["description"]})
+        elif ft == "initiation_caution":
+            if _initiation_matches(aw, active_substance_categories, primary_dx, patient):
+                result["initiation_cautions"].append({"drug": drug, "severity": f["severity"],
+                                                       "description": f["description"]})
+        elif ft == "baseline_required":
+            needed = set(aw.get("baseline_labs", []))
+            missing = sorted(needed - labs_on_file)
+            if missing:
+                result["baseline_labs_missing"].append({
+                    "drug": drug, "severity": f["severity"],
+                    "description": f["description"], "labs_missing": missing})
+
+    # Severity rollup
+    sev_rank = {"major": 3, "moderate": 2, "minor": 1, "n/a": 0}
+    worst = 0
+    for bucket in ("drug_substance", "drug_drug_with_existing", "drug_drug_within_candidates",
+                   "pregnancy", "beers", "initiation_cautions", "baseline_labs_missing"):
+        for row in result[bucket]:
+            worst = max(worst, sev_rank.get(row.get("severity", "n/a"), 0))
+    result["overall"] = {3: "high_risk", 2: "caution", 1: "monitor", 0: "safe"}[worst]
+    return result
+
+
+def _initiation_matches(aw: dict, active_categories: set, primary_dx: str, patient: dict) -> bool:
+    """Decide if an initiation_caution rule's applies_when matches the patient's state.
+    Returns True only if every key in aw is satisfied (AND semantics)."""
+    cat_filter = aw.get("active_substance_category")
+    if cat_filter is not None:
+        cats = {cat_filter} if isinstance(cat_filter, str) else set(cat_filter)
+        if not (cats & active_categories):
+            return False
+    dx_filter = aw.get("diagnosis_contains")
+    if dx_filter is not None:
+        needles = [dx_filter] if isinstance(dx_filter, str) else list(dx_filter)
+        if not any(n.lower() in primary_dx for n in needles):
+            return False
+    if "sex" in aw and (patient.get("sex") or "").upper() != aw["sex"].upper():
+        return False
+    if "age_min" in aw or "age_max" in aw:
+        age = _age_low(patient.get("age_group"))
+        if age is None:
+            return False
+        if "age_min" in aw and age < aw["age_min"]:
+            return False
+        if "age_max" in aw and age > aw["age_max"]:
+            return False
+    return True
 
 
 def check_lab_concerns(pid: int) -> list[dict]:

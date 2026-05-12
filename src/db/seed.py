@@ -319,6 +319,65 @@ SAFETY_FLAGS = [
     # Seizure threshold
     ("bupropion", "seizure_threshold", "major", "Dose-dependent seizure risk; avoid in active EtOH withdrawal, anorexia/bulimia.", {}, "A"),
     ("tramadol", "seizure_threshold", "moderate", "Lowers seizure threshold.", {}, "A"),
+
+    # --- Initiation cautions: fire when starting the drug AND a patient-state condition is met ---
+    ("lisdexamphetamine", "initiation_caution", "major",
+     "Schedule II stimulant: high diversion/misuse risk when patient has active stimulant use disorder. "
+     "Consider non-stimulant alternative (atomoxetine, guanfacine, viloxazine) or contingency-management framework.",
+     {"active_substance_category": "stimulant"}, "A"),
+    ("lisdexamphetamine", "initiation_caution", "major",
+     "Stimulants can precipitate or worsen substance-induced psychotic disorder. Stabilize psychosis first; "
+     "reassess need after sustained abstinence and resolution of psychotic symptoms.",
+     {"diagnosis_contains": ["substance induced psychotic", "psychosis", "unspecified psychosis"]}, "A"),
+    ("methylphenidate", "initiation_caution", "major",
+     "Schedule II stimulant: diversion/misuse risk with active stimulant use disorder.",
+     {"active_substance_category": "stimulant"}, "A"),
+    ("aripiprazole", "initiation_caution", "moderate",
+     "Partial D2 agonist: may cause activation/agitation when co-administered with stimulants (Rx or street). "
+     "If antipsychotic needed alongside stimulant, full antagonist (risperidone, olanzapine) often preferred.",
+     {"active_substance_category": "stimulant"}, "B"),
+    ("risperidone", "initiation_caution", "minor",
+     "Full D2 antagonist may blunt prescribed stimulant efficacy; clinical benefit usually outweighs in psychotic disorders.",
+     {"active_substance_category": "stimulant"}, "C"),
+    ("mirtazapine", "initiation_caution", "minor",
+     "Generally low-abuse-potential adjunct in SUD; monitor weight, sedation, and serotonergic burden if combined with other antidepressants.",
+     {"active_substance_category": "stimulant"}, "C"),
+    ("clonazepam", "initiation_caution", "major",
+     "Initiating long-acting benzo in active SUD carries high diversion and overdose risk; "
+     "prefer non-benzo anxiolytic (gabapentin, hydroxyzine, prazosin) or short-course only.",
+     {"active_substance_category": ["benzodiazepine", "opioid", "stimulant", "alcohol"]}, "A"),
+    ("alprazolam", "initiation_caution", "major",
+     "Short-acting high-potency benzo: highest abuse liability of any benzo. Avoid initiating in active SUD.",
+     {"active_substance_category": ["benzodiazepine", "opioid", "stimulant", "alcohol"]}, "A"),
+    ("lorazepam", "initiation_caution", "moderate",
+     "Initiating benzo in active SUD: diversion risk. Short-course only with clear taper plan.",
+     {"active_substance_category": ["benzodiazepine", "opioid", "stimulant", "alcohol"]}, "A"),
+    ("bupropion", "initiation_caution", "major",
+     "Avoid initiating bupropion during active alcohol use disorder with potential for withdrawal — seizure risk.",
+     {"diagnosis_contains": ["alcohol use disorder", "alcohol dependence"]}, "A"),
+    ("valproic acid", "initiation_caution", "major",
+     "Avoid initiating in women of reproductive potential unless contraception confirmed AND no acceptable alternative; teratogen.",
+     {"sex": "F", "age_min": 12, "age_max": 50}, "A"),
+
+    # --- Baseline labs required before starting ---
+    ("lithium", "baseline_required", "moderate",
+     "Obtain baseline TSH, BMP (Cr, eGFR, Na, K) and pregnancy test before starting lithium.",
+     {"baseline_labs": ["TSH", "CR", "EGFR", "NA", "K"]}, "A"),
+    ("valproic acid", "baseline_required", "moderate",
+     "Obtain baseline CBC, LFTs (AST, ALT) and pregnancy test before starting valproic acid.",
+     {"baseline_labs": ["AST", "ALT", "HGB"]}, "A"),
+    ("carbamazepine", "baseline_required", "moderate",
+     "Obtain baseline CBC, LFTs and Na before starting; carbamazepine causes hyponatremia, agranulocytosis.",
+     {"baseline_labs": ["AST", "ALT", "NA", "HGB"]}, "A"),
+    ("clozapine", "baseline_required", "major",
+     "Obtain baseline ANC and metabolic panel; enroll patient in REMS; weekly ANC monitoring required.",
+     {"baseline_labs": ["HGB", "AST", "ALT"]}, "A"),
+    ("atorvastatin", "baseline_required", "minor",
+     "Obtain baseline LFTs before starting statin therapy.",
+     {"baseline_labs": ["AST", "ALT"]}, "B"),
+    ("metformin", "baseline_required", "moderate",
+     "Obtain baseline Cr/eGFR; avoid if eGFR < 30; reassess if eGFR 30-45.",
+     {"baseline_labs": ["CR", "EGFR"]}, "A"),
 ]
 
 

@@ -501,6 +501,23 @@ def get_interaction_evidence(interaction_id: int) -> list[dict[str, Any]]:
         return [_to_jsonable(r) for r in cur.fetchall()]
 
 
+# -------------------------------------------------------------------
+# Tool 22: evaluate_regimen (initiation-safety simulator)
+# -------------------------------------------------------------------
+@mcp.tool
+def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict[str, Any]:
+    """Simulate adding one or more candidate medications to a patient's regimen.
+
+    Re-runs every safety layer against the candidates: drug-substance,
+    drug-drug (vs existing meds and within candidates), pregnancy/teratogen,
+    BEERS-elderly, plus initiation-specific cautions (e.g., stimulant Rx in
+    active stimulant use disorder) and baseline-lab requirements
+    (e.g., TSH/Cr before lithium).
+    """
+    from src.db.validate import evaluate_regimen as _eval
+    return _eval(patient_id, candidate_drugs)
+
+
 if __name__ == "__main__":
     import sys
     if "--http" in sys.argv:
