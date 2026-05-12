@@ -119,8 +119,12 @@ SKIP_FIRST_WORDS = {"daily", "weekly", "monthly", "nightly", "bid", "tid", "qid"
                     "prn", "qhs", "hs"}
 
 
+_SUFFIX_RE = re.compile(r"\s+(er|xl|xr|sr|cr|ir|odt|dr|la|xt)$", re.IGNORECASE)
+
+
 def normalize_drug(name: str) -> str:
     n = name.strip().lower()
+    n = _SUFFIX_RE.sub("", n)
     return DRUG_NORMALIZE.get(n, n)
 
 
@@ -243,6 +247,87 @@ INTERACTIONS = [
 ]
 
 
+# -------------------------------------------------------------------
+# Drug-drug interactions (use known_interactions with both columns as drugs)
+# -------------------------------------------------------------------
+DRUG_DRUG = [
+    # SSRI + trazodone (serotonin)
+    ("sertraline", "trazodone", "moderate", "Serotonergic synergy", "Serotonin syndrome risk; sedation", "B", "literature"),
+    ("escitalopram", "trazodone", "moderate", "Serotonergic synergy", "Serotonin syndrome risk; sedation", "B", "literature"),
+    ("citalopram", "trazodone", "moderate", "Serotonergic synergy", "Serotonin syndrome risk; QT additive", "B", "literature"),
+    ("fluoxetine", "trazodone", "moderate", "Serotonergic synergy + CYP2D6 inhibition", "Serotonin syndrome risk; increased trazodone levels", "A", "drug_label"),
+    # SSRI + SNRI / dual antidepressant
+    ("desvenlafaxine", "mirtazapine", "minor", "Intentional 'rocket fuel' combo; serotonergic + alpha-2 noradrenergic", "Generally safe; monitor BP, sedation", "B", "literature"),
+    ("bupropion", "mirtazapine", "minor", "Complementary mechanisms; rarely problematic", "Generally safe; rare seizure", "B", "literature"),
+    # Bupropion + seizure-threshold lowering
+    ("bupropion", "quetiapine", "moderate", "Both lower seizure threshold; CYP2D6 inhibition by bupropion raises quetiapine exposure", "Seizure risk; sedation; QT", "A", "drug_label"),
+    ("bupropion", "trazodone", "moderate", "Both lower seizure threshold", "Seizure risk", "B", "literature"),
+    # Antipsychotic combos
+    ("haloperidol", "valproic acid", "moderate", "Additive sedation; haloperidol level changes possible", "Sedation; monitor levels", "B", "literature"),
+    ("quetiapine", "trazodone", "moderate", "Additive CNS depression and QT prolongation", "Profound sedation; QT risk", "B", "literature"),
+    # Anticholinergic burden (elderly)
+    ("hydroxyzine", "trazodone", "moderate", "Additive anticholinergic + sedation", "Sedation; falls; delirium in elderly", "B", "literature"),
+    ("hydroxyzine", "quetiapine", "moderate", "Additive anticholinergic + sedation", "Sedation; falls; delirium in elderly", "B", "literature"),
+    # Beta blocker + clonidine
+    ("propranolol", "clonidine", "major", "Risk of rebound hypertension if clonidine withdrawn while on beta blocker", "Severe rebound hypertension", "A", "drug_label"),
+    # Lithium + NSAID / diuretic
+    ("lithium", "ibuprofen", "major", "NSAIDs reduce renal lithium clearance", "Lithium toxicity", "A", "drug_label"),
+    ("lithium", "diclofenac", "major", "NSAIDs reduce renal lithium clearance", "Lithium toxicity", "A", "drug_label"),
+    # Citalopram QT + others
+    ("citalopram", "quetiapine", "moderate", "Additive QT prolongation", "Torsades risk in susceptible patients", "B", "literature"),
+    # Stimulant + SSRI / SNRI (cardiovascular)
+    ("lisdexamphetamine", "citalopram", "moderate", "Cardiac strain; serotonergic synergy theoretical", "Hypertension; rare serotonin effects", "C", "literature"),
+]
+
+
+# -------------------------------------------------------------------
+# Drug-level safety flags (teratogens, BEERS-elderly, hepatotox, QT, seizure)
+# -------------------------------------------------------------------
+import json as _json
+
+SAFETY_FLAGS = [
+    # (drug, flag_type, severity, description, applies_when, evidence)
+    # Teratogens
+    ("valproic acid", "teratogen", "major", "Highest-risk antiepileptic for major congenital malformations and neurodevelopmental impairment. Contraindicated when pregnancy is possible unless no alternative.", {"pregnancy": True, "planning_pregnancy": True}, "A"),
+    ("lithium", "teratogen", "moderate", "Ebstein anomaly risk in first trimester; lithium levels shift with pregnancy physiology.", {"pregnancy": True, "planning_pregnancy": True}, "A"),
+    ("carbamazepine", "teratogen", "major", "Neural tube defects; craniofacial; developmental delay.", {"pregnancy": True, "planning_pregnancy": True}, "A"),
+    ("topiramate", "teratogen", "major", "Oral cleft; small-for-gestational-age.", {"pregnancy": True, "planning_pregnancy": True}, "A"),
+    ("paroxetine", "teratogen", "moderate", "Cardiac defects (atrial/ventricular septal).", {"pregnancy": True, "planning_pregnancy": True}, "B"),
+    ("haloperidol", "teratogen", "moderate", "Limited data; D2 antagonism can disrupt fetal brain development; depot formulations especially concerning.", {"pregnancy": True, "planning_pregnancy": True}, "C"),
+    ("benzoyl peroxide", "teratogen", "minor", "Topical; minimal systemic absorption but caution advised.", {"pregnancy": True}, "C"),
+    # BEERS / elderly
+    ("diphenhydramine", "beers", "major", "Strongly anticholinergic; avoid in elderly. Sedation, confusion, falls, urinary retention.", {"min_age": 65}, "A"),
+    ("hydroxyzine", "beers", "moderate", "Anticholinergic; sedation in elderly.", {"min_age": 65}, "A"),
+    ("oxybutynin", "beers", "major", "Anticholinergic burden; cognitive decline risk in elderly.", {"min_age": 65}, "A"),
+    ("clonazepam", "beers", "major", "Long-acting benzo; falls, fractures, delirium in elderly.", {"min_age": 65}, "A"),
+    ("alprazolam", "beers", "major", "Benzo; falls, fractures, delirium in elderly.", {"min_age": 65}, "A"),
+    ("lorazepam", "beers", "major", "Benzo; falls, delirium in elderly. Preferred over longer-acting if benzo needed.", {"min_age": 65}, "A"),
+    ("diazepam", "beers", "major", "Long-acting benzo with active metabolites; avoid in elderly.", {"min_age": 65}, "A"),
+    ("amitriptyline", "beers", "major", "Anticholinergic TCA; avoid in elderly.", {"min_age": 65}, "A"),
+    ("zolpidem", "beers", "moderate", "Sedative-hypnotic; falls risk in elderly.", {"min_age": 65}, "A"),
+    # Hepatotoxic (relevant given case 9 AST/ALT)
+    ("valproic acid", "hepatotox", "moderate", "Idiosyncratic hepatotoxicity; monitor LFTs.", {}, "A"),
+    ("atorvastatin", "hepatotox", "moderate", "Transaminase elevation; combined with heavy alcohol increases risk.", {}, "A"),
+    ("simvastatin", "hepatotox", "moderate", "Transaminase elevation; combined with heavy alcohol increases risk.", {}, "A"),
+    ("acetaminophen", "hepatotox", "major", "Dose-dependent hepatotoxicity; major risk above 4g/day or with alcohol.", {}, "A"),
+    # QT prolongation
+    ("citalopram", "qt", "moderate", "Dose-dependent QT prolongation; max 20mg in elderly, 40mg otherwise.", {}, "A"),
+    ("escitalopram", "qt", "minor", "Mild QT prolongation; lower risk than citalopram.", {}, "B"),
+    ("quetiapine", "qt", "moderate", "QT prolongation, especially at higher doses.", {}, "A"),
+    ("haloperidol", "qt", "moderate", "QT prolongation, especially IV.", {}, "A"),
+    ("trazodone", "qt", "minor", "Mild QT effect; usually clinically insignificant.", {}, "B"),
+    # Seizure threshold
+    ("bupropion", "seizure_threshold", "major", "Dose-dependent seizure risk; avoid in active EtOH withdrawal, anorexia/bulimia.", {}, "A"),
+    ("tramadol", "seizure_threshold", "moderate", "Lowers seizure threshold.", {}, "A"),
+]
+
+
+PREGNANCY_STATE = {
+    # case_num -> (is_pregnant, planning_pregnancy)
+    "03": (False, True),  # "she wants to become pregnant"
+}
+
+
 EMERGING_PHENIBUT = [
     ("benzodiazepines", "Severe GABAergic respiratory depression and coma",
      ["case_report", "poison_control", "harm_reduction_forum"], "strong",
@@ -265,7 +350,8 @@ def reset_tables(cur):
         "TRUNCATE patients, medications, substance_use, adverse_events, "
         "clinical_interventions, screening_results, alert_log, "
         "novel_substances, substance_mentions, emerging_interactions, "
-        "evidence_trail, known_interactions, faers_signals "
+        "evidence_trail, known_interactions, faers_signals, "
+        "drug_safety_flags "
         "RESTART IDENTITY CASCADE"
     )
 
@@ -274,14 +360,16 @@ def insert_cases(cur, cases: list[dict]) -> dict[str, int]:
     """Returns map of case_num -> patient_id."""
     pid_by_case: dict[str, int] = {}
     for case in cases:
+        is_pregnant, planning = PREGNANCY_STATE.get(case["case_num"], (False, False))
         cur.execute(
             """
-            INSERT INTO patients (first_name, last_name, sex, age_group, primary_diagnosis)
-            VALUES (%s, 'Case', %s, %s, %s)
+            INSERT INTO patients (first_name, last_name, sex, age_group,
+                primary_diagnosis, is_pregnant, planning_pregnancy)
+            VALUES (%s, 'Case', %s, %s, %s, %s, %s)
             RETURNING patient_id
             """,
             (f"Case_{case['case_num']}", case["sex"], normalize_age(case["age"]),
-             "; ".join(case["psych_dx"])),
+             "; ".join(case["psych_dx"]), is_pregnant, planning),
         )
         pid = cur.fetchone()["patient_id"]
         pid_by_case[case["case_num"]] = pid
@@ -335,7 +423,7 @@ def insert_cases(cur, cases: list[dict]) -> dict[str, int]:
 
 
 def insert_known_interactions(cur):
-    for row in INTERACTIONS:
+    for row in INTERACTIONS + DRUG_DRUG:
         cur.execute(
             """
             INSERT INTO known_interactions (drug_name, substance_name, severity,
@@ -343,6 +431,18 @@ def insert_known_interactions(cur):
             VALUES (%s, %s, %s, %s, %s, %s, %s)
             """,
             row,
+        )
+
+
+def insert_safety_flags(cur):
+    for drug, ftype, sev, desc, applies, ev in SAFETY_FLAGS:
+        cur.execute(
+            """
+            INSERT INTO drug_safety_flags (drug_name, flag_type, severity,
+                description, applies_when, evidence_level)
+            VALUES (%s, %s, %s, %s, %s::jsonb, %s)
+            """,
+            (drug, ftype, sev, desc, _json.dumps(applies), ev),
         )
 
 
@@ -384,11 +484,13 @@ def main(reset: bool):
             reset_tables(cur)
         pid_by_case = insert_cases(cur, cases)
         insert_known_interactions(cur)
+        insert_safety_flags(cur)
         insert_novel_and_emerging(cur)
     print(f"Loaded {len(cases)} cases.")
     for c, pid in pid_by_case.items():
         print(f"  Case {c} -> patient_id {pid}")
-    print(f"Inserted {len(INTERACTIONS)} known interactions.")
+    print(f"Inserted {len(INTERACTIONS)} drug-substance + {len(DRUG_DRUG)} drug-drug interactions.")
+    print(f"Inserted {len(SAFETY_FLAGS)} drug safety flags (teratogen/BEERS/hepatotox/QT/seizure).")
     print(f"Registered 1 novel substance (phenibut) with {len(EMERGING_PHENIBUT)} emerging interaction candidates.")
 
 

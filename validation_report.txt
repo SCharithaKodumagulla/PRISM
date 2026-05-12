@@ -40,10 +40,17 @@ Substances (5):
   [MIN] sertraline <-> cannabis (evidence C): Mild sedation, possible anxiety
 
 --- SYSTEM-FLAGGED drug-drug interactions ---
-  (none)
+  [MOD] hydroxyzine <-> trazodone: Sedation; falls; delirium in elderly
+  [MOD] sertraline <-> trazodone: Serotonin syndrome risk; sedation
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 02 | 20-24 | F
@@ -83,6 +90,12 @@ Substances (3):
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
 
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
 ==============================================================================
 CASE 03 | 35-39 | F
 Dx: unspecified bipolar disorder (new diagnosis 3 weeks ago on an inpatient unit); alcohol use; cannabis abuse in remission
@@ -113,10 +126,18 @@ Substances (2):
   [MAJOR] valproic acid <-> alcohol (evidence A): Elevated transaminases, sedation
 
 --- SYSTEM-FLAGGED drug-drug interactions ---
-  (none)
+  [MOD] haloperidol <-> valproic acid: Sedation; monitor levels
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  [MAJOR] valproic acid (evidence A): Highest-risk antiepileptic for major congenital malformations and neurodevelopmental impairment. Contraindicated when pregnancy is possible 
+  [MOD] haloperidol (evidence C): Limited data; D2 antagonism can disrupt fetal brain development; depot formulations especially concerning.
+  [MOD] haloperidol (evidence C): Limited data; D2 antagonism can disrupt fetal brain development; depot formulations especially concerning.
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 04 | 20-24 | M
@@ -158,6 +179,12 @@ Substances (5):
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
 
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
 ==============================================================================
 CASE 05 | 70-74 | M
 Dx: dementia with behavioral disturbances, mild; alcohol abuse
@@ -172,7 +199,7 @@ Medications (10):
   - miralax  daily
   - quetiapine 100mg HS
   - gabapentin 200mg TID
-  - oxybutynin er 5mg HS
+  - oxybutynin 5mg HS
   - levothyroxine 125mcg daily
 
 Substances (1):
@@ -195,6 +222,12 @@ Substances (1):
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  [MAJOR] oxybutynin (BEERS, evidence A): Anticholinergic burden; cognitive decline risk in elderly.
 
 ==============================================================================
 CASE 06 | 45-49 | F
@@ -232,6 +265,12 @@ Substances (3):
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   [EMERGING/strong] benzodiazepines <-> phenibut: Severe GABAergic respiratory depression and coma
 
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
 ==============================================================================
 CASE 07 | 40-44 | F
 Dx: ADHD; PTSD; MDD moderate recurrent; cannabis use; alcohol use disorder
@@ -267,10 +306,16 @@ Substances (3):
   [MIN] citalopram <-> cannabis (evidence C): Mild sedation
 
 --- SYSTEM-FLAGGED drug-drug interactions ---
-  (none)
+  [MOD] citalopram <-> lisdexamphetamine: Hypertension; rare serotonin effects
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 08 | 50-54 | M
@@ -299,10 +344,16 @@ Substances (1):
   [MOD] simvastatin <-> alcohol (evidence A): Elevated transaminases, rhabdomyolysis risk
 
 --- SYSTEM-FLAGGED drug-drug interactions ---
-  (none)
+  [MIN] desvenlafaxine <-> mirtazapine: Generally safe; monitor BP, sedation
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 09 | 65-69 | M
@@ -333,10 +384,16 @@ Substances (2):
   [MOD] quetiapine <-> cocaine (evidence B): Reduced antipsychotic efficacy, arrhythmia
 
 --- SYSTEM-FLAGGED drug-drug interactions ---
-  (none)
+  [MOD] bupropion <-> quetiapine: Seizure risk; sedation; QT
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 10 | 60-64 | F
@@ -374,6 +431,12 @@ Substances (2):
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
 
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
 ==============================================================================
 CASE 11 | 75-79 | F
 Dx: GAD; benzodiazepine dependence; cannabis abuse
@@ -409,6 +472,12 @@ Substances (1):
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
 
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  [MAJOR] clonazepam (BEERS, evidence A): Long-acting benzo; falls, fractures, delirium in elderly.
+
 ==============================================================================
 CASE 12 | 30-34 | M
 Dx: MDD moderate recurrent; opiate dependence; alcohol dependence in full remission; cannabis abuse; cocaine abuse in full remission
@@ -440,10 +509,16 @@ Substances (4):
   [MOD] mirtazapine <-> cannabis (evidence B): Profound somnolence
 
 --- SYSTEM-FLAGGED drug-drug interactions ---
-  (none)
+  [MIN] bupropion <-> mirtazapine: Generally safe; rare seizure
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 13 | 25-29 | M
@@ -471,6 +546,12 @@ Substances (3):
 
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
+
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
 
 ==============================================================================
 CASE 14 | 25-29 | F
@@ -508,24 +589,30 @@ Substances (3):
 --- SYSTEM-FLAGGED emerging-substance interactions ---
   (none)
 
+--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---
+  (n/a or none)
+
+--- SYSTEM-FLAGGED BEERS-elderly concerns ---
+  (n/a or none)
+
 ==============================================================================
 SUMMARY
 ==============================================================================
-Case  Meds  Subs  D-S   D-D   Emerg  Concerns  Actions 
-------------------------------------------------------------
-01    6     5     9     0     0      2         3       
-02    7     3     4     0     0      2         1       
-03    4     2     2     0     0      2         4       
-04    3     5     5     0     0      3         3       
-05    10    1     4     0     0      1         1       
-06    5     3     3     0     1      2         2       
-07    7     3     7     0     0      1         1       
-08    5     1     3     0     0      1         1       
-09    3     2     5     0     0      2         1       
-10    8     2     3     0     0      1         1       
-11    9     1     2     0     0      1         1       
-12    2     4     7     0     0      1         1       
-13    0     3     0     0     0      1         1       
-14    4     3     6     0     0      1         1       
-------------------------------------------------------------
-Totals: 60 drug-substance, 0 drug-drug, 1 emerging; 21 documented concerns, 22 actions
+Case  Meds  Subs  D-S   D-D   Emerg  Preg  BEERS  Concerns  Actions 
+---------------------------------------------------------------------------
+01    6     5     9     2     0      0     0      2         3       
+02    7     3     4     0     0      0     0      2         1       
+03    4     2     2     1     0      3     0      2         4       
+04    3     5     5     0     0      0     0      3         3       
+05    10    1     4     0     0      0     1      1         1       
+06    5     3     3     0     1      0     0      2         2       
+07    7     3     7     1     0      0     0      1         1       
+08    5     1     3     1     0      0     0      1         1       
+09    3     2     5     1     0      0     0      2         1       
+10    8     2     3     0     0      0     0      1         1       
+11    9     1     2     0     0      0     1      1         1       
+12    2     4     7     1     0      0     0      1         1       
+13    0     3     0     0     0      0     0      1         1       
+14    4     3     6     0     0      0     0      1         1       
+---------------------------------------------------------------------------
+Totals: 60 D-S, 7 D-D, 1 emerging, 3 pregnancy, 2 BEERS; 21 concerns, 22 actions

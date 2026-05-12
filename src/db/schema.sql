@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS patients (
     insurance_type VARCHAR(30),
     primary_diagnosis VARCHAR(200),
     risk_tier VARCHAR(20),
+    is_pregnant BOOLEAN DEFAULT FALSE,
+    planning_pregnancy BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
@@ -348,4 +350,22 @@ CREATE TABLE IF NOT EXISTS system_config (
     config_value TEXT,
     description TEXT,
     updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- =============================================================
+-- Auxiliary safety tables (extension beyond the 22-table spec)
+-- =============================================================
+
+-- Table 23: Drug-level safety flags (teratogens, BEERS-elderly,
+-- hepatotoxic, QT-prolonging). These attach to a single drug rather
+-- than a drug-substance pair, so they live outside known_interactions.
+CREATE TABLE IF NOT EXISTS drug_safety_flags (
+    flag_id SERIAL PRIMARY KEY,
+    drug_name VARCHAR(100),
+    flag_type VARCHAR(20),       -- teratogen, beers, hepatotox, qt, seizure_threshold
+    severity VARCHAR(20),
+    description TEXT,
+    applies_when JSONB,          -- {min_age:65}, {pregnancy:true}, {planning_pregnancy:true}
+    evidence_level VARCHAR(5),
+    last_updated TIMESTAMP DEFAULT NOW()
 );

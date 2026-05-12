@@ -80,13 +80,96 @@ def check_drug_substance(pid: int) -> list[dict]:
 
 
 def check_drug_drug(pid: int) -> list[dict]:
-    """Drug-drug uses the same known_interactions table but only fires when both names
-    correspond to known drugs (not substance categories)."""
+    """Drug-drug: pairs of the patient's active meds that match a known_interactions row
+    where both sides are drug names (not substance categories)."""
     with cursor() as cur:
-        cur.execute("SELECT DISTINCT drug_name FROM medications WHERE patient_id = %s AND active",
-                    (pid,))
-        drugs = {r["drug_name"].lower() for r in cur.fetchall()}
-    return []  # No drug-drug rules seeded; clinical D-D handled by other systems.
+        cur.execute(
+            """
+            SELECT DISTINCT m1.drug_name AS drug_a, m2.drug_name AS drug_b,
+                   ki.severity, ki.mechanism, ki.clinical_effect, ki.evidence_level,
+                   CASE ki.severity
+                     WHEN 'major' THEN 1 WHEN 'moderate' THEN 2 WHEN 'minor' THEN 3 ELSE 4
+                   END AS sev_rank
+            FROM medications m1
+            JOIN medications m2 ON m1.patient_id = m2.patient_id AND m1.medication_id < m2.medication_id
+            JOIN known_interactions ki
+              ON (LOWER(ki.drug_name) = LOWER(m1.drug_name)
+                  AND LOWER(ki.substance_name) = LOWER(m2.drug_name))
+              OR (LOWER(ki.drug_name) = LOWER(m2.drug_name)
+                  AND LOWER(ki.substance_name) = LOWER(m1.drug_name))
+            WHERE m1.patient_id = %s AND m1.active AND m2.active
+            ORDER BY sev_rank, m1.drug_name
+            """,
+            (pid,),
+        )
+        return cur.fetchall()
+
+
+def check_pregnancy_risks(pid: int) -> list[dict]:
+    """Surface teratogen flags when the patient is pregnant or planning."""
+    with cursor() as cur:
+        cur.execute(
+            "SELECT is_pregnant, planning_pregnancy FROM patients WHERE patient_id = %s",
+            (pid,),
+        )
+        row = cur.fetchone()
+        if not row or not (row["is_pregnant"] or row["planning_pregnancy"]):
+            return []
+        state_key = "pregnancy" if row["is_pregnant"] else "planning_pregnancy"
+        cur.execute(
+            """
+            SELECT m.drug_name, dsf.severity, dsf.description, dsf.evidence_level
+            FROM medications m
+            JOIN drug_safety_flags dsf
+              ON LOWER(dsf.drug_name) = LOWER(m.drug_name)
+             AND dsf.flag_type = 'teratogen'
+             AND (dsf.applies_when ? %s OR dsf.applies_when ? 'pregnancy')
+            WHERE m.patient_id = %s AND m.active
+            ORDER BY
+              CASE dsf.severity
+                WHEN 'major' THEN 1 WHEN 'moderate' THEN 2 WHEN 'minor' THEN 3 ELSE 4
+              END
+            """,
+            (state_key, pid),
+        )
+        return cur.fetchall()
+
+
+def _age_low(age_group: str | None) -> int | None:
+    """Extract the low end of an age_group string like '65-69'."""
+    if not age_group:
+        return None
+    import re
+    m = re.match(r"(\d+)", age_group)
+    return int(m.group(1)) if m else None
+
+
+def check_beers(pid: int) -> list[dict]:
+    """Surface BEERS-elderly flags when the patient's age >= the rule's min_age."""
+    with cursor() as cur:
+        cur.execute("SELECT age_group FROM patients WHERE patient_id = %s", (pid,))
+        row = cur.fetchone()
+        age = _age_low(row["age_group"]) if row else None
+        if age is None or age < 65:
+            return []
+        cur.execute(
+            """
+            SELECT m.drug_name, dsf.severity, dsf.description, dsf.evidence_level,
+                   (dsf.applies_when->>'min_age')::int AS min_age
+            FROM medications m
+            JOIN drug_safety_flags dsf
+              ON LOWER(dsf.drug_name) = LOWER(m.drug_name)
+             AND dsf.flag_type = 'beers'
+             AND (dsf.applies_when->>'min_age')::int <= %s
+            WHERE m.patient_id = %s AND m.active
+            ORDER BY
+              CASE dsf.severity
+                WHEN 'major' THEN 1 WHEN 'moderate' THEN 2 WHEN 'minor' THEN 3 ELSE 4
+              END
+            """,
+            (age, pid),
+        )
+        return cur.fetchall()
 
 
 def check_emerging(pid: int) -> list[dict]:
@@ -192,6 +275,24 @@ def format_patient(p: dict) -> str:
         out.append(f"  [EMERGING/{r['confidence_level']}] {partner} <-> "
                    f"{r['novel_substance']}: {r['suspected_effect']}")
 
+    out.append("\n--- SYSTEM-FLAGGED pregnancy / teratogen concerns ---")
+    pr = check_pregnancy_risks(pid)
+    if not pr:
+        out.append("  (n/a or none)")
+    for r in pr:
+        icon = SEV_ICON.get(r["severity"], "")
+        out.append(f"  {icon} {r['drug_name']} (evidence {r['evidence_level']}): "
+                   f"{r['description'][:140]}")
+
+    out.append("\n--- SYSTEM-FLAGGED BEERS-elderly concerns ---")
+    br = check_beers(pid)
+    if not br:
+        out.append("  (n/a or none)")
+    for r in br:
+        icon = SEV_ICON.get(r["severity"], "")
+        out.append(f"  {icon} {r['drug_name']} (BEERS, evidence {r['evidence_level']}): "
+                   f"{r['description'][:140]}")
+
     return "\n".join(out)
 
 
@@ -201,30 +302,30 @@ def summary_table(patients: list[dict]) -> str:
     lines.append("SUMMARY")
     lines.append("=" * 78)
     lines.append(f"{'Case':<5} {'Meds':<5} {'Subs':<5} {'D-S':<5} {'D-D':<5} {'Emerg':<6} "
-                 f"{'Concerns':<9} {'Actions':<8}")
-    lines.append("-" * 60)
-    totals = {"ds": 0, "dd": 0, "em": 0, "concerns": 0, "actions": 0}
+                 f"{'Preg':<5} {'BEERS':<6} {'Concerns':<9} {'Actions':<8}")
+    lines.append("-" * 75)
+    totals = {"ds": 0, "dd": 0, "em": 0, "pr": 0, "br": 0, "concerns": 0, "actions": 0}
     for p in patients:
         pid = p["patient_id"]
         case = p["first_name"].replace("Case_", "")
         ds = len(check_drug_substance(pid))
         dd = len(check_drug_drug(pid))
         em = len(check_emerging(pid)) + len(emerging_via_substance(pid))
+        pr = len(check_pregnancy_risks(pid))
+        br = len(check_beers(pid))
         concerns = len(fetch_concerns(pid))
         actions = len(fetch_actions(pid))
         meds = len(fetch_meds(pid))
         subs = len(fetch_substances(pid))
         lines.append(f"{case:<5} {meds:<5} {subs:<5} {ds:<5} {dd:<5} {em:<6} "
-                     f"{concerns:<9} {actions:<8}")
-        totals["ds"] += ds
-        totals["dd"] += dd
-        totals["em"] += em
-        totals["concerns"] += concerns
-        totals["actions"] += actions
-    lines.append("-" * 60)
-    lines.append(f"Totals: {totals['ds']} drug-substance, {totals['dd']} drug-drug, "
-                 f"{totals['em']} emerging; "
-                 f"{totals['concerns']} documented concerns, {totals['actions']} actions")
+                     f"{pr:<5} {br:<6} {concerns:<9} {actions:<8}")
+        for k, v in (("ds", ds), ("dd", dd), ("em", em), ("pr", pr), ("br", br),
+                     ("concerns", concerns), ("actions", actions)):
+            totals[k] += v
+    lines.append("-" * 75)
+    lines.append(f"Totals: {totals['ds']} D-S, {totals['dd']} D-D, "
+                 f"{totals['em']} emerging, {totals['pr']} pregnancy, {totals['br']} BEERS; "
+                 f"{totals['concerns']} concerns, {totals['actions']} actions")
     return "\n".join(lines)
 
 
