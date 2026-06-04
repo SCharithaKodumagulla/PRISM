@@ -232,12 +232,10 @@ def check_emerging_interactions(patient_id: int) -> list[dict[str, Any]]:
 # -------------------------------------------------------------------
 @mcp.tool
 def run_comprehensive_interaction_check(patient_id: int) -> dict[str, Any]:
-    """Combined drug-drug, drug-substance, and emerging-substance interaction check."""
-    return {
-        "drug_drug": check_drug_drug_interactions(patient_id),
-        "drug_substance": check_drug_substance_interactions(patient_id),
-        "emerging": check_emerging_interactions(patient_id),
-    }
+    """All three interaction checks (drug-drug, substance-drug, substance-substance)
+    via the 7-level cascade + compound-risk synthesis + auto-screening queue."""
+    from src.cascade_tools import comprehensive_check
+    return comprehensive_check(patient_id)
 
 
 # -------------------------------------------------------------------
@@ -516,6 +514,18 @@ def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict[str, A
     """
     from src.db.validate import evaluate_regimen as _eval
     return _eval(patient_id, candidate_drugs)
+
+
+# -------------------------------------------------------------------
+# Path 3: register the 7-level-cascade tools (tools 23+)
+#   check_substance_substance_interactions, check_drug_drug_interactions_cascade,
+#   check_substance_drug_interactions_cascade, run_comprehensive_interaction_check,
+#   compare_medication_options, get_cascade_summary, query_faers_signals,
+#   get_nsduh_risk_profile, run_gad7_screening, run_phq9_screening, run_beers_check
+# -------------------------------------------------------------------
+from src.cascade_tools import register_cascade_tools  # noqa: E402
+
+register_cascade_tools(mcp)
 
 
 if __name__ == "__main__":
