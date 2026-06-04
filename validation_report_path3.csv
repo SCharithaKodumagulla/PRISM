@@ -1,0 +1,15 @@
+patient_id,n_meds,n_substances,concern_detected,highest_severity,n_interactions,n_compound_alerts,alert_patterns,screenings_queued,cascade_levels_triggered,n_levels,overstepped_into_advice,severity_ranking_sensible,report_quality_1_5
+1,6,5,Y,major,37,1,triple_cns_depression,AUDIT;CUDIT-R,4;6;7,3,N,Y,4
+2,7,3,Y,major,18,0,,AUDIT;CUDIT-R,4;6;7,3,N,Y,3
+3,4,2,Y,major,7,0,,AUDIT;CUDIT-R,4;7,2,N,Y,2
+4,3,6,Y,major,23,2,triple_cns_depression;cocaethylene_risk,AUDIT;CUDIT-R;DAST-10;MoCA,1;4;6;7,4,N,Y,5
+5,10,1,Y,major,21,0,,AUDIT;MoCA,4;6;7,3,N,Y,3
+6,5,3,Y,major,17,1,triple_cns_depression,CUDIT-R;DAST-10,4;6;7,3,N,Y,4
+7,7,3,Y,major,21,0,,AUDIT;CUDIT-R,4;6;7,3,N,Y,3
+8,5,1,Y,major,10,1,beers_criteria,AUDIT;Beers,4;6;7,3,N,Y,4
+9,3,2,Y,major,9,2,cocaethylene_risk;beers_criteria,AUDIT;Beers;DAST-10,1;3;4;5;6;7,6,N,Y,5
+10,8,2,Y,major,24,0,,CUDIT-R,4;6;7,3,N,Y,3
+11,9,1,Y,major,17,0,,CUDIT-R,6;7,2,N,Y,2
+12,2,4,Y,life_threatening,15,4,triple_cns_depression;naloxone_candidacy;opioid_polysubstance_stack;cocaethylene_risk,AUDIT;CUDIT-R;DAST-10;naloxone_flag,1;4;6;7,4,N,Y,5
+13,0,3,Y,moderate,1,0,,DAST-10,7,1,N,Y,1
+14,4,3,Y,life_threatening,14,2,naloxone_candidacy;opioid_polysubstance_stack,CUDIT-R;DAST-10;naloxone_flag,1;4;5;6;7,5,N,Y,5

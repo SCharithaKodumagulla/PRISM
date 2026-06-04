@@ -524,8 +524,10 @@ def evaluate_regimen(patient_id: int, candidate_drugs: list[str]) -> dict[str, A
 #   get_nsduh_risk_profile, run_gad7_screening, run_phq9_screening, run_beers_check
 # -------------------------------------------------------------------
 from src.cascade_tools import register_cascade_tools  # noqa: E402
+from src.extra_tools import register_extra_tools  # noqa: E402
 
 register_cascade_tools(mcp)
+register_extra_tools(mcp)
 
 
 if __name__ == "__main__":
