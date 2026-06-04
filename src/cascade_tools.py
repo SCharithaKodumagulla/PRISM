@@ -47,8 +47,18 @@ def _known_lookup(a: str, b: str):
              "mechanism": r["mechanism"], "detail": r["evidence_source"]} if r else None)
 
 
-def _engine() -> CascadeEngine:
-    return CascadeEngine(faers_lookup=_faers_lookup, drugbank_lookup=_known_lookup)
+def _engine(live: bool = True) -> CascadeEngine:
+    """Build the cascade engine. live=True wires L2 to the OpenFDA label API
+    (best-effort with offline fallback); L6 FAERS + L1/L7 known_interactions are local."""
+    openfda = None
+    if live:
+        try:
+            from src.live_apis import make_live_hooks
+            openfda = make_live_hooks(enable=True)
+        except Exception:
+            openfda = None
+    return CascadeEngine(faers_lookup=_faers_lookup, drugbank_lookup=_known_lookup,
+                         openfda_lookup=openfda)
 
 
 def _meds_and_subs(patient_id: int):
