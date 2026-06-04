@@ -66,6 +66,13 @@ SUBSTANCE_CLASS = {
     "tianeptine": {"opioid"},
     "phenibut": {"cns_depressant"},
     "pcp": {"dissociative"},
+    # PRISM substance_use vocabulary (plural / category aliases)
+    "opioids": {"opioid", "cns_depressant"},
+    "benzodiazepines": {"benzodiazepine", "cns_depressant"},
+    "unspecified_stimulant": {"stimulant"},
+    "inhalants": {"cns_depressant"},
+    "psilocybin": {"hallucinogen"},
+    "nicotine": set(),
 }
 # pharmacodynamic stacks (L4): class -> which property it contributes
 PD_PROPERTY = {
