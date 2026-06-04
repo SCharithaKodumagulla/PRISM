@@ -1,0 +1,12 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+body { background: #0b1120; color: #e2e8f0; }
+
+.card { background: #111a2e; border: 1px solid #1e2a44; border-radius: 12px; padding: 1rem 1.25rem; }
+.chip { font-size: .7rem; padding: .1rem .5rem; border-radius: 9999px; font-weight: 600; }
+.tbl { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.tbl th { text-align: left; color: #94a3b8; border-bottom: 1px solid #1e2a44; padding: .4rem .5rem; }
+.tbl td { border-bottom: 1px solid #16203a; padding: .4rem .5rem; }
