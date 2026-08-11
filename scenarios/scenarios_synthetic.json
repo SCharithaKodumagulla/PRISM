@@ -1,0 +1,213 @@
+{
+  "_meta": {
+    "name": "PRISM synthetic validation scenarios",
+    "version": "1.0",
+    "n_cases": 14,
+    "provenance": "SYNTHETIC. These 14 cases are fabricated. They are modelled on the clinical patterns of the private de-identified case series (PRISM/private/, not distributed) so that every cascade level and compound-risk pattern is exercised, but no row describes a real person.",
+    "why_this_exists": "The public repository must be runnable end-to-end - CI, the 14-scenario harness, and anyone reproducing the method - without distributing real clinical material. Load this file with src/db/load_scenarios.py.",
+    "preserved_by_design": [
+      "age_group bands (drive Beers >=65 logic in cases 5, 9, 11)",
+      "planning_pregnancy on case 3 (drives teratogenicity alert with valproate)",
+      "diagnosis keyword triggers: pregnan / anxiet / depress / dementia|tbi|cognitive",
+      "case 12 and 14 opioid+benzodiazepine+alcohol stacks (naloxone candidacy, life_threatening)",
+      "case 4 and 9 cocaine+alcohol (cocaethylene)",
+      "case 6 phenibut as a novel/emerging substance",
+      "case 13 deliberately has no medications (substance-substance only path)"
+    ],
+    "differs_from_private_set": "Names, sexes and within-band ages are fabricated; medication-list artifacts present in the original docx ingestion (truncated 'birth'/'benzoyl' entries, duplicated alcohol/haloperidol/insulin rows) are corrected here."
+  },
+  "cases": [
+    {
+      "case_id": 1,
+      "sex": "M",
+      "age_group": "35-39",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["major depressive disorder, moderate recurrent (depression)", "generalized anxiety disorder (anxiety)", "alcohol dependence, continuous", "cannabis abuse", "hallucinogen abuse"],
+      "medications": ["sertraline", "trazodone", "hydroxyzine", "metoprolol", "atorvastatin", "aspirin"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "daily"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"},
+        {"name": "psilocybin", "category": "hallucinogen", "frequency": "monthly"},
+        {"name": "nicotine", "category": "stimulant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 2,
+      "sex": "F",
+      "age_group": "20-24",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["post-traumatic stress disorder (anxiety spectrum)", "borderline personality disorder", "cannabis dependence, continuous", "alcohol abuse", "nicotine use"],
+      "medications": ["fluoxetine", "gabapentin", "budesonide/formoterol", "albuterol", "loratadine", "ibuprofen", "loperamide"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "weekly"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"},
+        {"name": "nicotine", "category": "stimulant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 3,
+      "sex": "F",
+      "age_group": "35-39",
+      "is_pregnant": false,
+      "planning_pregnancy": true,
+      "diagnoses": ["unspecified bipolar disorder, new diagnosis on inpatient unit", "alcohol use", "cannabis abuse in remission", "actively planning pregnancy"],
+      "medications": ["valproic acid", "haloperidol", "prenatal vitamin"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "occasional"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "in remission"}
+      ]
+    },
+    {
+      "case_id": 4,
+      "sex": "M",
+      "age_group": "20-24",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["unspecified psychosis", "traumatic brain injury (TBI)", "alcohol use disorder", "stimulant abuse", "cannabis abuse", "inhalant abuse", "nicotine abuse"],
+      "medications": ["risperidone", "gabapentin", "miconazole"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "daily"},
+        {"name": "cocaine", "category": "stimulant", "frequency": "weekly"},
+        {"name": "unspecified_stimulant", "category": "stimulant", "frequency": "weekly"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"},
+        {"name": "inhalants", "category": "inhalant", "frequency": "monthly"},
+        {"name": "nicotine", "category": "stimulant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 5,
+      "sex": "M",
+      "age_group": "70-74",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["dementia with behavioral disturbances, mild (cognitive)", "alcohol abuse"],
+      "medications": ["quetiapine", "oxybutynin", "carbidopa/levodopa", "gabapentin", "amlodipine", "lisinopril", "metoprolol", "levothyroxine", "aspirin", "polyethylene glycol"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 6,
+      "sex": "F",
+      "age_group": "45-49",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["drug-induced parkinsonism", "bipolar I disorder, currently well controlled", "focal epilepsy", "cannabis dependence", "benzodiazepine abuse"],
+      "medications": ["aripiprazole", "lamotrigine", "levetiracetam", "amantadine"],
+      "substances": [
+        {"name": "benzodiazepines", "category": "depressant", "frequency": "weekly"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"},
+        {"name": "phenibut", "category": "novel_depressant", "frequency": "weekly", "is_novel_substance": true}
+      ]
+    },
+    {
+      "case_id": 7,
+      "sex": "F",
+      "age_group": "40-44",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["attention deficit hyperactivity disorder", "post-traumatic stress disorder (anxiety spectrum)", "major depressive disorder, moderate recurrent (depression)", "cannabis use", "alcohol use disorder"],
+      "medications": ["lisdexamfetamine", "citalopram", "prazosin", "hydroxyzine", "cetirizine", "diclofenac", "combined oral contraceptive"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "weekly"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "weekly"},
+        {"name": "nicotine", "category": "stimulant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 8,
+      "sex": "M",
+      "age_group": "50-54",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["major depressive disorder, moderate recurrent (depression)", "generalized anxiety disorder (anxiety)", "alcohol use disorder"],
+      "medications": ["desvenlafaxine", "mirtazapine", "sildenafil", "simvastatin", "lisinopril"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 9,
+      "sex": "M",
+      "age_group": "65-69",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["cocaine abuse", "post-traumatic stress disorder (anxiety spectrum)", "major depressive disorder, severe recurrent (depression)", "alcohol use disorder"],
+      "medications": ["bupropion", "propranolol", "quetiapine"],
+      "substances": [
+        {"name": "alcohol", "category": "depressant", "frequency": "daily"},
+        {"name": "cocaine", "category": "stimulant", "frequency": "weekly"}
+      ]
+    },
+    {
+      "case_id": 10,
+      "sex": "F",
+      "age_group": "60-64",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["bipolar I disorder", "nicotine abuse", "cannabis dependence"],
+      "medications": ["lithium", "trazodone", "gabapentin", "propranolol", "estradiol", "albuterol", "fluticasone/umeclidinium/vilanterol"],
+      "substances": [
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"},
+        {"name": "nicotine", "category": "stimulant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 11,
+      "sex": "F",
+      "age_group": "75-79",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["generalized anxiety disorder (anxiety)", "benzodiazepine dependence", "cannabis abuse"],
+      "medications": ["clonazepam", "duloxetine", "diclofenac", "insulin glargine", "metformin", "semaglutide", "levothyroxine", "lisinopril"],
+      "substances": [
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "weekly"}
+      ]
+    },
+    {
+      "case_id": 12,
+      "sex": "M",
+      "age_group": "30-34",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["major depressive disorder, moderate recurrent (depression)", "opiate dependence", "alcohol dependence in full remission", "cannabis abuse", "cocaine abuse in full remission"],
+      "medications": ["bupropion", "mirtazapine"],
+      "substances": [
+        {"name": "opioids", "category": "opioid", "frequency": "daily"},
+        {"name": "alcohol", "category": "depressant", "frequency": "in remission"},
+        {"name": "cocaine", "category": "stimulant", "frequency": "in remission"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 13,
+      "sex": "M",
+      "age_group": "25-29",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["substance-induced psychotic disorder", "amphetamine dependence", "hallucinogen abuse", "nicotine abuse"],
+      "medications": [],
+      "substances": [
+        {"name": "methamphetamine", "category": "stimulant", "frequency": "daily"},
+        {"name": "psilocybin", "category": "hallucinogen", "frequency": "monthly"},
+        {"name": "nicotine", "category": "stimulant", "frequency": "daily"}
+      ]
+    },
+    {
+      "case_id": 14,
+      "sex": "F",
+      "age_group": "25-29",
+      "is_pregnant": false,
+      "planning_pregnancy": false,
+      "diagnoses": ["substance-induced mood disorder (depression)", "generalized anxiety disorder (anxiety)", "opiate abuse", "cannabis abuse", "benzodiazepine abuse"],
+      "medications": ["escitalopram", "quetiapine", "combined oral contraceptive"],
+      "substances": [
+        {"name": "opioids", "category": "opioid", "frequency": "daily"},
+        {"name": "benzodiazepines", "category": "depressant", "frequency": "daily"},
+        {"name": "cannabis", "category": "cannabinoid", "frequency": "daily"}
+      ]
+    }
+  ]
+}

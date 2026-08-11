@@ -15,7 +15,10 @@ from docx import Document
 
 from src.db.connection import cursor
 
-DOCX = Path(__file__).resolve().parents[2] / "Scenarios.docx"
+# The real case document is clinical source material and is NOT distributed with the
+# repository; it lives under PRISM/private/ (gitignored). Public clones should seed cases
+# with `python -m src.db.load_scenarios` instead, which reads scenarios/scenarios_synthetic.json.
+DOCX = Path(__file__).resolve().parents[2] / "private" / "Scenarios.docx"
 
 
 # -------------------------------------------------------------------
@@ -61,6 +64,16 @@ def parse_case(table_rows: list[list[str]], base: int) -> dict:
 
 
 def load_cases() -> list[dict]:
+    if not DOCX.exists():
+        raise SystemExit(
+            f"Case document not found: {DOCX}\n"
+            "The real clinical scenarios are not distributed with this repository.\n"
+            "To seed the 14 validation cases in a public clone, run:\n"
+            "    python -m src.db.load_scenarios --replace\n"
+            "which loads the synthetic set from scenarios/scenarios_synthetic.json.\n"
+            "Reference data (interactions, safety flags) still loads via:\n"
+            "    python -m src.db.seed --reference-only"
+        )
     doc = Document(DOCX)
     table = doc.tables[0]
     rows = [[c.text for c in r.cells] for r in table.rows]
@@ -732,18 +745,26 @@ def insert_novel_and_emerging(cur):
 # Main
 # -------------------------------------------------------------------
 
-def main(reset: bool):
-    cases = load_cases()
+def main(reset: bool, reference_only: bool = False):
+    # The curated knowledge base (interactions, safety flags, emerging substances) carries no
+    # patient data, so it can always be loaded. The 14 cases require the private case
+    # document; public clones seed those from scenarios/scenarios_synthetic.json instead.
+    cases = [] if reference_only else load_cases()
     with cursor(commit=True) as cur:
         if reset:
             reset_tables(cur)
-        pid_by_case = insert_cases(cur, cases)
+        pid_by_case = insert_cases(cur, cases) if cases else {}
         insert_known_interactions(cur)
         insert_safety_flags(cur)
         insert_novel_and_emerging(cur)
-    print(f"Loaded {len(cases)} cases.")
-    for c, pid in pid_by_case.items():
-        print(f"  Case {c} -> patient_id {pid}")
+
+    if reference_only:
+        print("Reference knowledge base loaded (no cases).")
+        print("Seed the validation cases with: python -m src.db.load_scenarios --replace")
+    else:
+        print(f"Loaded {len(cases)} cases.")
+        for c, pid in pid_by_case.items():
+            print(f"  Case {c} -> patient_id {pid}")
     print(f"Inserted {len(INTERACTIONS)} drug-substance + {len(DRUG_DRUG)} drug-drug "
           f"+ {len(SUBSTANCE_SUBSTANCE)} substance-substance interactions.")
     print(f"Inserted {len(SAFETY_FLAGS)} drug safety flags (teratogen/BEERS/hepatotox/QT/seizure).")
@@ -753,5 +774,7 @@ def main(reset: bool):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--reset", action="store_true", help="Truncate tables before loading")
+    ap.add_argument("--reference-only", action="store_true",
+                    help="Load only the curated knowledge base; skip the private case document")
     args = ap.parse_args()
-    main(args.reset)
+    main(args.reset, args.reference_only)

@@ -1,11 +1,33 @@
+# ─── Clinical source material — NEVER commit ────────────────────────────────
+# Real (de-identified) case documents and their exports. The public repository
+# ships only scenarios/scenarios_synthetic.json. See scenarios/README.md.
+private/
+
+# ─── Secrets ────────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ─── Python ─────────────────────────────────────────────────────────────────
 venv/
+.venv/
 __pycache__/
 *.pyc
 *.pyo
-.env
-.DS_Store
 *.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# ─── Node / Next.js (web/) ──────────────────────────────────────────────────
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# ─── Runtime output ─────────────────────────────────────────────────────────
 *.log
+
+# ─── OS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
