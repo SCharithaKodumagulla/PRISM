@@ -22,16 +22,19 @@ import psycopg2.extras
 #   NSDUH_RESULTS=/path/to/NSDUH-Pipeline/corrected/results
 #   FAERS_RESULTS=/path/to/FAERS-Pharmacovigilance/pipeline/results
 #
-# Under the umbrella repo (PRISM-Platform), the submodule layout resolves without either.
-ROOT = Path(__file__).resolve().parents[3]   # Projects_CSK / PRISM-Platform
+# Under the umbrella repo (PRISM-Project), the Phase1/Phase2/Phase3 layout resolves
+# without either.
+ROOT = Path(__file__).resolve().parents[3]   # PRISM-Project
 
 _NSDUH_CANDIDATES = [
-    ROOT / "NSDUH" / "corrected" / "results",
-    ROOT / "NSDUH-Pipeline" / "corrected" / "results",
+    ROOT / "Phase1" / "corrected" / "results",              # PRISM-Project layout
+    ROOT / "NSDUH" / "corrected" / "results",               # legacy sibling checkout
+    ROOT / "NSDUH-Pipeline" / "corrected" / "results",      # cloned by repo name
 ]
 _FAERS_CANDIDATES = [
-    ROOT / "FAERS" / "pipeline" / "results",
-    ROOT / "FAERS-Pharmacovigilance" / "pipeline" / "results",
+    ROOT / "Phase2" / "pipeline" / "results",               # PRISM-Project layout
+    ROOT / "FAERS" / "pipeline" / "results",                # legacy sibling checkout
+    ROOT / "FAERS-Pharmacovigilance" / "pipeline" / "results",  # cloned by repo name
 ]
 
 
