@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: prism_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/prism_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check src/ validate_scenarios.py
+
+      - name: Build schema
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f src/db/migrations_path3.sql
+
+      - name: Seed reference knowledge base
+        run: python -m src.db.seed --reference-only
+
+      - name: Load synthetic scenarios
+        run: python -m src.db.load_scenarios --replace
+
+      - name: Run tests
+        # PRISM_OFFLINE keeps cascade levels 2 and 7 from making live network calls,
+        # so a GitHub outage or an OpenFDA rate limit cannot fail the build.
+        env:
+          PRISM_OFFLINE: "1"
+        run: pytest -q --tb=short

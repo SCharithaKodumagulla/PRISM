@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use PRISM, please cite it."
+title: "PRISM: Polysubstance Risk and Interaction Surveillance for Mental-health prescribing"
+abstract: >-
+  A clinical reasoning layer that grounds a large language model in evidence
+  rather than recall. PRISM exposes 47 tools over the Model Context Protocol
+  and drives a 7-level evidence cascade that fuses a curated interaction
+  knowledge base, FDA labeling, CYP/transporter kinetics, pharmacodynamic
+  stacking, drug class combinations, FAERS disproportionality signals, and
+  external interaction sources into a single confidence-graded assessment.
+  Unlike conventional decision support, it checks drug-substance and
+  substance-substance risk, not only drug-drug. Every assessment is persisted
+  with the exact cascade levels and sources that produced it, and the engine
+  surfaces evidence only - it never issues clinical directives.
+type: software
+authors:
+  - family-names: Kodumagulla
+    given-names: Charitha Subrahmanya
+    email: kodumags@mail.gvsu.edu
+    affiliation: Grand Valley State University
+license: MIT
+keywords:
+  - Model Context Protocol
+  - clinical decision support
+  - drug interactions
+  - polysubstance use
+  - pharmacovigilance
+  - large language models

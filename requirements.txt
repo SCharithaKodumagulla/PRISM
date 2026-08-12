@@ -1,0 +1,23 @@
+# Phase 3 — PRISM MCP server, cascade engine, and FastAPI bridge
+#
+# Verified against the working venv (Python 3.13).
+#   python -m venv venv && ./venv/bin/pip install -r requirements.txt
+
+# MCP server
+fastmcp==3.2.4
+mcp==1.27.1
+
+# Database
+psycopg2-binary==2.9.12
+python-dotenv==1.2.2
+
+# HTTP bridge for the Next.js web app (src/api/app.py)
+fastapi==0.136.1
+uvicorn==0.46.0
+
+# Live cascade sources: OpenFDA (L2) and RxNorm (L1)
+httpx==0.28.1
+
+# Reads the private clinical case document (src/db/seed.py). Only needed when
+# seeding from private/Scenarios.docx; the public synthetic path does not use it.
+python-docx==1.2.0

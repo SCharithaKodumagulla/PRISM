@@ -13,6 +13,7 @@ These return the dict shape the CascadeEngine hooks expect, or None.
 """
 from __future__ import annotations
 import json
+import os
 import urllib.parse
 import urllib.request
 from functools import lru_cache
@@ -23,7 +24,20 @@ _LABEL_SECTIONS = ["drug_interactions", "warnings", "warnings_and_cautions",
                    "contraindications", "clinical_pharmacology", "boxed_warning"]
 
 
+def offline() -> bool:
+    """True when live sources must not be contacted.
+
+    Set PRISM_OFFLINE=1 in CI and in tests. Without it, a network hiccup or an OpenFDA
+    rate limit changes which cascade levels fire, which makes runs non-reproducible: the
+    published validation ran without network and did not trigger Level 2, while the same
+    cases on a connected machine do.
+    """
+    return os.environ.get("PRISM_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+
+
 def _get(url: str):
+    if offline():
+        return None
     try:
         req = urllib.request.Request(url, headers=UA)
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
@@ -83,7 +97,7 @@ def openfda_label_interaction(drug_a: str, drug_b: str) -> dict | None:
 
 def make_live_hooks(enable: bool = True):
     """Return (openfda_lookup,) hooks for CascadeEngine; no-ops if disabled/offline."""
-    if not enable:
+    if not enable or offline():
         return None
     def openfda(a, b):
         return openfda_label_interaction(a, b)

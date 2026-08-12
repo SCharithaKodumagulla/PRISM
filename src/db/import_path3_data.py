@@ -15,9 +15,46 @@ import csv
 import psycopg2
 import psycopg2.extras
 
-ROOT = Path(__file__).resolve().parents[3]   # Projects_CSK
-NSDUH = ROOT / "NSDUH" / "corrected" / "results"
-FAERS = ROOT / "FAERS" / "pipeline" / "results"
+# Phase 1 and Phase 2 are separate repositories. The historical default assumed all three
+# were siblings under Projects_CSK, which breaks the moment PRISM is cloned on its own, so
+# the locations are overridable:
+#
+#   NSDUH_RESULTS=/path/to/NSDUH-Pipeline/corrected/results
+#   FAERS_RESULTS=/path/to/FAERS-Pharmacovigilance/pipeline/results
+#
+# Under the umbrella repo (PRISM-Platform), the submodule layout resolves without either.
+ROOT = Path(__file__).resolve().parents[3]   # Projects_CSK / PRISM-Platform
+
+_NSDUH_CANDIDATES = [
+    ROOT / "NSDUH" / "corrected" / "results",
+    ROOT / "NSDUH-Pipeline" / "corrected" / "results",
+]
+_FAERS_CANDIDATES = [
+    ROOT / "FAERS" / "pipeline" / "results",
+    ROOT / "FAERS-Pharmacovigilance" / "pipeline" / "results",
+]
+
+
+def _resolve(env_var: str, candidates: list[Path], label: str) -> Path:
+    override = os.environ.get(env_var)
+    if override:
+        p = Path(override).expanduser().resolve()
+        if not p.is_dir():
+            raise SystemExit(f"{env_var}={p} is not a directory")
+        return p
+    for c in candidates:
+        if c.is_dir():
+            return c
+    raise SystemExit(
+        f"Could not locate the {label} results directory.\n"
+        f"Looked in:\n" + "".join(f"  {c}\n" for c in candidates) +
+        f"Set {env_var} to the correct path, e.g.\n"
+        f"  {env_var}=/path/to/{label}/results python src/db/import_path3_data.py"
+    )
+
+
+NSDUH = _resolve("NSDUH_RESULTS", _NSDUH_CANDIDATES, "NSDUH (Phase 1)")
+FAERS = _resolve("FAERS_RESULTS", _FAERS_CANDIDATES, "FAERS (Phase 2)")
 DB = os.environ.get("DATABASE_URL", "postgresql://localhost/prism_db")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # PRISM/src
 from cascade import SUBSTANCE_SUBSTANCE_KB  # noqa

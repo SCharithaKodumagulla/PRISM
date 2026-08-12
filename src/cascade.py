@@ -276,24 +276,42 @@ class CascadeEngine:
                 return {"severity": sev, "detail": detail}
         return None
 
+    @staticmethod
+    def _unique(names: list[str]) -> list[str]:
+        """Case-insensitively de-duplicate an agent list, preserving order.
+
+        Real medication lists contain duplicates - the same drug recorded twice, or a
+        generic and its brand resolving to one ingredient. Without this, combinations()
+        emits self-pairs such as (haloperidol, haloperidol), which then match the
+        pharmacodynamic-stacking rules at Level 4 and are reported as a genuine
+        interaction. A drug does not interact with itself.
+        """
+        seen, out = set(), []
+        for n in names:
+            key = (n or "").strip().lower()
+            if key and key not in seen:
+                seen.add(key)
+                out.append(n)
+        return out
+
     def check_drug_drug(self, meds: list[str]) -> list[Interaction]:
         out = []
-        for a, b in combinations(meds, 2):
+        for a, b in combinations(self._unique(meds), 2):
             if (ix := self._evaluate_pair(a, b, "drug-drug")):
                 out.append(ix)
         return out
 
     def check_substance_drug(self, substances: list[str], meds: list[str]):
         out = []
-        for s in substances:
-            for m in meds:
+        for s in self._unique(substances):
+            for m in self._unique(meds):
                 if (ix := self._evaluate_pair(s, m, "substance-drug")):
                     out.append(ix)
         return out
 
     def check_substance_substance(self, substances: list[str]):
         out = []
-        for a, b in combinations(substances, 2):
+        for a, b in combinations(self._unique(substances), 2):
             if (ix := self._evaluate_pair(a, b, "substance-substance")):
                 out.append(ix)
         return out
