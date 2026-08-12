@@ -61,7 +61,7 @@ def wrap_block(ax, paragraphs, x=3, y=84, width=116, fs=10.2, lh=2.5, gap=1.1):
 
 def img_text_page(pdf, title, subtitle, img, paragraphs, img_top=0.40, img_h=0.52):
     fig = plt.figure(figsize=(11, 8.5)); fig.patch.set_facecolor("white")
-    ax = header(fig, title, subtitle)
+    header(fig, title, subtitle)
     if img and Path(img).exists():
         iax = fig.add_axes([0.03, img_top, 0.94, img_h])
         iax.imshow(mpimg.imread(str(img))); iax.axis("off")
@@ -201,7 +201,7 @@ def main():
         img_text_page(pdf, "Phase 3 — The safety fix (Case 14)", "validation", p3b, P3_FIG)
         # closing text page
         fig = plt.figure(figsize=(11, 8.5)); fig.patch.set_facecolor("white")
-        ax = header(fig, "Next Steps — for the reviewer to decide", "")
+        header(fig, "Next Steps — for the reviewer to decide", "")
         tax = fig.add_axes([0, 0, 1, 1]); tax.set_xlim(0, 160); tax.set_ylim(0, 100); tax.axis("off")
         wrap_block(tax, NEXT, x=4, y=86, width=116)
         pdf.savefig(fig); plt.close(fig)

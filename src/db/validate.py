@@ -510,8 +510,13 @@ def check_lab_concerns(pid: int) -> list[dict]:
                         f"torsades risk — repleat Mg")
 
         if name == "CIWA" and val >= 10:
-            if "bupropion" in drugs or "tramadol" in drugs:
-                sz_meds = drugs & {"bupropion", "tramadol"}
+            # Driven by the seizure_threshold flags in drug_safety_flags (sz_drugs_active),
+            # not a hardcoded pair. The literal {"bupropion", "tramadol"} that used to be
+            # here happened to match the knowledge base exactly, so any seizure-threshold
+            # drug added later (clozapine, maprotiline, meperidine) would have been flagged
+            # in the database and silently ignored here.
+            if sz_drugs_active:
+                sz_meds = sz_drugs_active
                 add("major", f"CIWA {val} (active alcohol withdrawal) on seizure-threshold-"
                             f"lowering med(s) {sorted(sz_meds)}: HOLD med — high risk of "
                             f"withdrawal seizure")

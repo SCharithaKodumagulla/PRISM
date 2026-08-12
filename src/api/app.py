@@ -8,7 +8,6 @@ Run:  ./venv/bin/uvicorn src.api.app:app --reload --port 8001
 """
 from __future__ import annotations
 from datetime import date
-from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware

@@ -1,0 +1,6 @@
+# Lint configuration for CI. See the comment in Phase1/ruff.toml for the rationale.
+line-length = 100
+target-version = "py313"
+
+[lint]
+select = ["E9", "F"]
